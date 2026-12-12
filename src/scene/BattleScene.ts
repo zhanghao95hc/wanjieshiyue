@@ -9,8 +9,10 @@ import { terrainAt } from '../game/data';
 import { alive, key } from '../game/battle';
 import { movingPoint } from '../game/playback';
 import type { PlaybackCue } from '../game/playback';
-import { cinematicEase, shotWeight, attackPose, strikeTravel, reaction, effectFrame, usesProjectile } from '../game/motion';
+import { cinematicEase, shotWeight, attackPose, actorAdvance, reaction } from '../game/motion';
 import { worldPoint } from '../game/director';
+import { paintAction } from './action-ink';
+import { actionLayout, hasActionEffect } from '../game/action-effects';
 import { EFFECT_FRAMES } from '../game/animation-assets';
 import type { Battle, Point, Unit } from '../game/types';
 
@@ -25,6 +27,40 @@ interface Actor { mesh: T.Mesh<T.PlaneGeometry, T.MeshBasicMaterial>; texture: T
 const clamp = T.MathUtils.clamp;
 const teamColor = (u: Unit) => u.side === 'enemy' ? 0xd95257 : u.side === 'neutral' ? 0xe5c984 : 0x62ccff;
 
+// Accelerate only over the first and last part of a step. Longer paths
+// otherwise race through the middle while the feet march at constant speed.
+function travelProgress(progress: number, cells: number) {
+  const t = clamp(progress / .9, 0, 1);
+  const ramp = Math.min(.33, .72 / Math.max(1, cells));
+  const end = Math.min(t, 1 - t), k = end / ramp;
+  const distance = (end < ramp ? ramp * k ** 3 * (1 - .5 * k) : end - .5 * ramp) / (1 - ramp);
+  return t < .5 ? distance : 1 - distance;
+}
+
+// In the original archer sheet, 8 and 9 show two different melee weapons.
+const bowFrames = [11, 10, 14, 11];
+const supportFrames = [16, 12, 13, 15];
+// Signed shift of the torso between wind-up and contact on the 512px-high
+// sheets (ordinary and special). Preserve the illustrated lean, but cancel
+// part of the backwards jump caused by centring a much longer silhouette.
+const contactShift: Record<string, [number, number]> = {
+  zhao:[94,6], lan:[135,-3], harry:[50,116], natasha:[69,68], brun:[93,79],
+  nezha:[132,44], bandit:[93,93], archer:[0,51], mage:[118,7],
+};
+function contactRegistration(art: string, frame: number) {
+  if (frame !== 10 && frame !== 14) return 0;
+  const offset = contactShift[art]?.[frame === 10 ? 0 : 1] ?? 0;
+  return Math.min(.35, offset * .54 * humanHeight / 512);
+}
+function actionFrame(cue: PlaybackCue, art: string) {
+  if (cue.progress < .035 || cue.progress >= .95) return 16;
+  const pose = attackPose(cue);
+  if (cue.kind !== 'strike') return supportFrames[pose];
+  const special = cue.mode === 'skill' || cue.mode === 'art';
+  if (art === 'archer' && !special) return bowFrames[pose];
+  return (special ? 12 : 8) + pose;
+}
+
 export class BattleScene {
   readonly renderer: T.WebGLRenderer;
   readonly camera = new T.PerspectiveCamera(42, 1, .1, 160);
@@ -33,13 +69,13 @@ export class BattleScene {
   private ray = new T.Raycaster();
   private environment = new T.Group();
   private horizon?: ReturnType<typeof createHorizon>;
+  private atlasMargin?: T.Mesh<T.PlaneGeometry, T.ShaderMaterial>;
   private overlays = new T.Group();
   private actors = new Map<string, Actor>();
   private resources = new Set<{ dispose(): void }>();
   private textures = new Map<string, T.Texture>();
   private propMaterials = new Map<number, T.SpriteMaterial>();
-  private fx: T.Sprite;
-  private fxTexture: T.Texture | null = null;
+  private ink = document.createElement('canvas');
   private mission = '';
   private rangeSignature = '';
   private disposed = false;
@@ -77,8 +113,10 @@ export class BattleScene {
     sun.shadow.mapSize.set(2048, 2048); sun.shadow.camera.left = -25; sun.shadow.camera.right = 25;
     sun.shadow.camera.top = 20; sun.shadow.camera.bottom = -20; sun.shadow.normalBias = .06;
     this.scene.add(sun, this.environment, this.overlays);
-    this.fx = new T.Sprite(this.own(new T.SpriteMaterial({ transparent: true, depthWrite: false, toneMapped: false })));
-    this.fx.visible = false; this.fx.renderOrder = 3; this.scene.add(this.fx);
+    this.ink.className = 'action-ink';
+    this.ink.setAttribute('aria-hidden', 'true');
+    Object.assign(this.ink.style, { pointerEvents: 'none', zIndex: '4', display: 'none' });
+    this.renderer.domElement.after(this.ink);
   }
 
   private own<V extends { dispose(): void }>(resource: V): V { this.resources.add(resource); return resource; }
@@ -100,6 +138,7 @@ export class BattleScene {
   }
   async preload(battle: Battle) {
     this.texture(horizonUrl(battle.mission));
+    this.texture('/assets/folio/paper.webp');
 
     const reinforcements = ['bridge', 'testimony', 'foundry', 'beacon'].includes(battle.mission) ? ['bandit', 'archer'] : [];
     for (const id of new Set([...battle.units.map(actorArt), ...reinforcements])) this.texture(spatialActorUrl(id));
@@ -155,6 +194,50 @@ export class BattleScene {
     uv.needsUpdate = true;
     const arch = new T.Mesh(geometry, material); arch.position.set(x, 0, z - .275); arch.castShadow = true; arch.receiveShadow = true; arch.userData.occluder = true; this.environment.add(arch);
   }
+  // A translucent ink wash covers the ends of the scenery, well outside
+  // the playable 28 × 20 area. The paper and compass lines turn with the map.
+  private buildAtlasMargin(industrial: boolean) {
+    const material = this.own(new T.ShaderMaterial({
+      transparent: true, depthWrite: false, toneMapped: false,
+      uniforms: {
+        paper: { value: this.texture('/assets/folio/paper.webp') },
+        extent: { value: industrial ? new T.Vector2(27.5, 19.5) : new T.Vector2(31.5, 25.5) },
+        visibility: { value: 1 },
+      },
+      vertexShader: `
+        varying vec2 p;
+        void main() {
+          p = position.xy;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+        }`,
+      fragmentShader: `
+        varying vec2 p;
+        uniform sampler2D paper;
+        uniform vec2 extent;
+        uniform float visibility;
+        void main() {
+          vec2 edge = abs(p) / extent;
+          float wash = smoothstep(.62, .99, max(edge.x, edge.y));
+          vec2 uv = 1. - abs(mod(p / 30., 2.) - 1.);
+          float grain = texture2D(paper, uv).r;
+          float radius = length(p);
+          vec3 indigo = mix(vec3(.065,.061,.126),vec3(.017,.017,.043),smoothstep(16.,55.,radius));
+          vec3 ink = indigo * (.23 + grain);
+          vec2 ticks = abs(fract(p / 4. + .5) - .5) * 4.;
+          float grid = 1. - smoothstep(0., max(.06,fwidth(p.x)), min(ticks.x,ticks.y));
+          float ring = abs(abs(radius - 30.) - .22);
+          float arc = 1. - smoothstep(0., max(.09,fwidth(radius)),ring);
+          ink += vec3(.16,.121,.057) * (.1 * grid + arc * .43);
+          gl_FragColor = vec4(ink, wash * visibility);
+          #include <colorspace_fragment>
+        }`,
+    }));
+    this.atlasMargin = new T.Mesh(this.own(new T.PlaneGeometry(640,640)), material);
+    this.atlasMargin.rotation.x = -Math.PI / 2;
+    this.atlasMargin.position.y = .035;
+    this.atlasMargin.renderOrder = -6;
+    this.environment.add(this.atlasMargin);
+  }
   private buildEnvironment(b: Battle) {
     this.environment.clear(); this.mission = b.mission;
     this.horizon = createHorizon(this.texture(horizonUrl(b.mission)));
@@ -162,6 +245,7 @@ export class BattleScene {
     this.own(this.horizon.material);
     this.environment.add(this.horizon);
     const industrial = isExpedition(b.mission);
+    this.buildAtlasMargin(industrial);
     const harbor = b.mission === 'beacon';
     const mats = [0, 1, 2, 3, 4, 5, 6, 7].map(i => this.material(i));
     const stone = mats[4], bark = mats[6], leaves = mats[7];
@@ -349,7 +433,13 @@ export class BattleScene {
   }
   projectHead(point: Point, height?: number) {
     const p = worldPoint(point), up = new T.Vector3(0, height ?? headroom, 0).applyQuaternion(this.camera.quaternion);
-    const v = new T.Vector3(p.x, 0, p.z).add(up).project(this.camera);
+    // Effect anchors follow the moving figure. Grid picks and normal DOM
+    // labels continue to project the authoritative cell centre.
+    const actor = height !== undefined && 'id' in point && typeof point.id === 'string' ? this.actors.get(point.id) : undefined;
+    const feet = actor?.mesh.visible
+      ? new T.Vector3(actor.shadow.position.x, actor.mesh.position.y, actor.shadow.position.z)
+      : new T.Vector3(p.x, 0, p.z);
+    const v = feet.add(up).project(this.camera);
     // The default point is the top of the DOM anchor. Leave space for the
     // lower half of the status label. Explicit effect heights remain exact.
     return { x: (v.x + 1) * this.width / 2, y: (1 - v.y) * this.height / 2 - (height === undefined ? 8 : 0) };
@@ -383,10 +473,11 @@ export class BattleScene {
     this.setRanges(s);
     const cue = s.cue;
     const selected = s.battle.units.find(u => u.id === s.selected);
-    const routeProgress = cue?.kind === 'move' ? cinematicEase(cue.progress / .9) : 0;
+    const pathLength = Math.max(0, (cue?.path?.length ?? 1) - 1);
+    const routeProgress = cue?.kind === 'move' ? travelProgress(cue.progress, pathLength) : 0;
     const mover = cue?.kind === 'move' ? movingPoint({...cue, progress:routeProgress*.9}) : null;
     const segment = routeSegment(cue?.path?.length ?? 0, routeProgress);
-    const focus = mover ?? (s.mode === 'follow' ? selected : null);
+    const focus = (!s.reduced && mover) || (s.mode === 'follow' ? selected : null);
     const center = focus ? worldPoint(focus) : { x: s.pan.x, z: s.pan.z };
     let yaw = s.yaw, pitch = s.mode === 'overhead' ? 1.38 : s.mode === 'follow' ? .53 : .91;
     const aspectFit = Math.max(1, 1.22 / this.camera.aspect);
@@ -411,22 +502,30 @@ export class BattleScene {
       this.entryId = cue.id; this.entryPosition.copy(this.camPosition); this.entryLook.copy(this.look);
       this.returnPosition.copy(mapPosition); this.returnLook.copy(mapLook); this.entryFov = clamp(this.resizeFov,25,85);
     }
-    if (!duel) { this.camera.fov=42; this.camera.updateProjectionMatrix(); }
+    if (!duel) { this.entryId=''; this.camera.fov=42; this.camera.updateProjectionMatrix(); }
     if (duel) {
       const a = s.battle.units.find(u => u.id === duel.left), b = s.battle.units.find(u => u.id === duel.right);
       if (a && b) {
         const p = worldPoint(a), q = worldPoint(b), dx = q.x - p.x, dz = q.z - p.z;
         const separation = Math.hypot(dx, dz), direction = new T.Vector3(dx || (dz ? 0 : 1), 0, dz).normalize();
         const side = new T.Vector3(-direction.z, 0, direction.x);
-        const mid = new T.Vector3((p.x + q.x) / 2, 1.02, (p.z + q.z) / 2);
-        // Locked to the opening pair, so counterattacks do not flip the screen.
-        const shotDistance = Math.max(7.5, separation * 1.05 + 4.3) * Math.max(1, 1.25 / this.camera.aspect);
-        const shot = mid.clone().addScaledVector(side, shotDistance).addScaledVector(direction, -.55); shot.y = 2.65 + separation * .08;
+        const mid = new T.Vector3((p.x + q.x) / 2, 1.19, (p.z + q.z) / 2);
+        // Keep the original left/right order through a counter. Reserve the
+        // whole dodge at both ends up front, so a miss never pumps the zoom.
+        const solo = a.id === b.id;
+        // Up to .58 m of retreat plus the lean at the top of a tall cel.
+        const room = s.reduced ? .08 : .94;
+        subjects = solo ? [p] : [
+          { x:p.x - direction.x * room, z:p.z - direction.z * room },
+          { x:q.x + direction.x * room, z:q.z + direction.z * room },
+        ];
+        const shotDistance = solo ? 5.9 : 6.4 + separation * .12;
+        const shot = mid.clone().addScaledVector(side, shotDistance).addScaledVector(direction, solo ? 0 : -.38);
+        shot.y = 2.45 + separation * .07;
         const blend = shotWeight(cue);
         const returning = cue.kind === 'camera-out';
         const originLook = returning ? this.returnLook : this.entryLook;
         const originPosition = returning ? this.returnPosition : this.entryPosition;
-        subjects = [p, q];
         goalLook = originLook.clone().lerp(mid, blend);
         goalPosition = orbitTransition(originPosition.clone().sub(originLook), shot.clone().sub(mid), blend).add(goalLook);
         this.camera.fov = T.MathUtils.lerp(this.entryFov,42,blend); this.camera.updateProjectionMatrix();
@@ -434,11 +533,16 @@ export class BattleScene {
           const emphasis = Math.sin(Math.PI*cue.progress) * (cue.mode==='skill'||cue.mode==='art'?.3:.12);
           goalPosition.lerp(mid,emphasis*.08);
         }
-        if (cue.kind === 'strike' && !s.reduced && cue.progress >= cue.impact && cue.progress < cue.impact + .1) goalPosition.x += Math.sin((cue.progress-cue.impact) * 120) * (1-(cue.progress-cue.impact)/.1) * (cue.critical ? .1 : .025);
+        if (cue.kind === 'strike' && cue.hit !== false && !s.reduced) {
+          const t = clamp((cue.progress - cue.impact) * cue.duration / 135, 0, 1);
+          const kick = Math.sin(t * Math.PI * 2) * (1 - t) ** 2 * (cue.critical ? .075 : .026);
+          goalLook.addScaledVector(direction, kick);
+          goalPosition.addScaledVector(direction, kick);
+        }
       }
     }
     if (s.paused && !this.first) { goalPosition.copy(this.camPosition); goalLook.copy(this.look); }
-    const smooth = this.first || s.reduced || cue?.kind === 'camera-in' || cue?.kind === 'camera-out' ? 1 : 1 - Math.exp(-dt * 7);
+    const smooth = this.first || s.reduced || duel ? 1 : 1 - Math.exp(-dt * 7);
     if (smooth < 1 && !s.paused && !duel) {
       const offset = orbitTransition(this.camPosition.clone().sub(this.look), goalPosition.clone().sub(goalLook), smooth);
       this.look.lerp(goalLook, smooth);
@@ -455,8 +559,8 @@ export class BattleScene {
     if ((subjects.length || rotating) && !s.paused) {
       const axis = this.camPosition.clone().sub(this.look), radius = axis.length();
       axis.normalize();
-      const top = Math.min(.2, (duel ? 88 : 54) / this.height);
-      const bottom = Math.min(.24, (duel ? 132 : 14) / this.height);
+      const top = Math.min(.24, (duel ? 96 : 54) / this.height);
+      const bottom = Math.min(.335, (duel ? 146 : 14) / this.height);
       const required = rotating ? mapDistance(axis, this.camera.aspect, this.height) / s.zoom
         : framingDistance(axis, this.look, subjects, this.camera.fov, this.camera.aspect, top, bottom);
       if (radius < required) this.camPosition.copy(this.look).addScaledVector(axis, required);
@@ -464,6 +568,10 @@ export class BattleScene {
     this.camera.position.copy(this.camPosition); this.camera.lookAt(this.look); this.camera.updateMatrixWorld();
     const isolation = duel && cue ? cinematicEase((shotWeight(cue) - .3) / .58) : 0;
     if (this.horizon) frameHorizon(this.horizon, this.camera, this.look, isolation);
+    if (this.atlasMargin) {
+      this.atlasMargin.visible = isolation < .5;
+      this.atlasMargin.material.uniforms.visibility.value = 1 - T.MathUtils.smoothstep(isolation, 0, .5);
+    }
     const sight = this.look.clone().sub(this.camera.position).normalize(), focusDepth = this.camera.position.distanceTo(this.look);
     const depth = viewDepth(focusDepth, isExpedition(s.battle.mission));
     if (this.scene.fog instanceof T.Fog) {
@@ -492,80 +600,145 @@ export class BattleScene {
       // Keep the active illustration readable through foreground branches and
       // porticoes. All bystanders still obey normal scene depth.
       const foreground = duel ? !bystander : cue ? isActor || isTarget : u.id === s.selected || u.id === s.target;
-      a.mesh.renderOrder = foreground ? 2 : 0;
+      a.mesh.renderOrder = foreground ? (isActor ? 2 : 1) : 0;
       a.mesh.material.depthTest = !foreground;
       const pp = isActor && mover ? mover : u, p = worldPoint(pp);
       const counterpart = cue?.duel && [cue.duel.left,cue.duel.right].includes(u.id) ? (u.id===cue.duel.left?cue.duel.right:cue.duel.left) : isActor ? cue?.target : isTarget ? cue?.actor : '';
       const other = s.battle.units.find(v => v.id === counterpart);
-      const q = other ? worldPoint(other) : null;
-      let frame = u.portrait === 'wagon' ? 0 : 8, flip = u.side === 'enemy' ? -1 : 1;
+      const q = other && other !== u ? worldPoint(other) : null;
       const wagon = u.portrait === 'wagon';
-      let lunge = 0, recoil = 0;
+      const painted = expeditionActor(a.portrait);
+      const idle = wagon ? 0 : 16;
+      let frame = idle, flip = u.side === 'enemy' ? -1 : 1;
+      let advance = 0, recoil = 0, rise = 0, tilt = 0;
+      let poseCue = cue;
       if (cue && isActor) {
         if (cue.kind === 'move') {
-          const path = cue.path!, phase = Math.floor(cue.progress * cue.duration / 130) % (wagon ? 6 : 4);
-          if (segment >= 0) {
-            const from = this.project(path[segment]), to = this.project(path[segment + 1]); flip = to.x < from.x ? -1 : 1;
+          if (segment >= 0 && cue.path) {
+            const from = this.project(cue.path[segment]), to = this.project(cue.path[segment + 1]);
+            if (Math.abs(to.x - from.x) > .75) flip = to.x < from.x ? -1 : 1;
             const away = to.y < from.y - Math.abs(to.x - from.x) * .3;
-            frame = cue.progress>=.9 ? wagon?0:16 : phase + (!wagon && away ? 4 : 0);
+            const step = routeProgress * Math.max(4, pathLength * 2);
+            const phase = Math.floor(step) % (wagon ? 6 : 4);
+            if (routeProgress < 1) frame = phase + (!wagon && away ? 4 : 0);
+            if (!s.reduced && !wagon) rise = Math.sin(step * Math.PI / 2) ** 2 * .045;
+            if (painted) poseCue = { ...cue, progress: routeProgress };
           }
         } else if (cue.kind === 'strike' || cue.kind === 'heal' || cue.kind === 'interact') {
-          frame = (cue.kind !== 'strike' || cue.mode === 'skill' || cue.mode === 'art' ? 12 : 8) + Math.min(3, attackPose(cue));
-          if (!u.magic && u.range[0] <= 1 && cue.kind === 'strike' && (cue.mode !== 'art' || !usesProjectile(u,cue.mode))) lunge = strikeTravel(cue) * (cue.mode==='skill'||cue.mode==='art'?.62:.48);
+          if (!painted && !wagon) frame = actionFrame(cue, a.portrait);
+          if (!s.reduced) advance = actorAdvance(cue);
         }
       }
-      if (q && !mover) { const from = this.project(u), to = this.project(other!); flip = to.x < from.x ? -1 : 1; }
+      if (q && !mover) {
+        const dx = this.project(other!).x - this.project(u).x;
+        if (Math.abs(dx) > .75) flip = dx < 0 ? -1 : 1;
+      }
       if (isTarget && cue) {
-        if (down) frame = wagon ? 11 : 19;
-        else if (['strike', 'damage'].includes(cue.kind) && cue.progress >= cue.impact) {
+        if (down) {
+          frame = wagon ? 11 : cue.progress < .18 ? 18 : 19;
+          if (!wagon && !s.reduced) tilt = -.045 * cinematicEase(cue.progress / .6);
+        } else if (cue.kind === 'strike' || cue.kind === 'damage') {
           const response = reaction(cue);
-          frame = cue.hit === false ? (wagon ? 0 : 16) : wagon ? 8 : response.frame;
+          if (cue.hit !== false && cue.progress >= cue.impact) {
+            frame = wagon ? 6 + Math.min(5, Math.floor(response.t * 6)) : response.frame;
+          }
           recoil = s.reduced ? 0 : response.offset;
+          if (!wagon) tilt = recoil * (cue.hit === false ? .17 : .12);
         }
       }
-      if (q) this.drift.set(q.x - p.x, 0, q.z - p.z).normalize().multiplyScalar(lunge - recoil); else this.drift.set(0, 0, 0);
-      a.mesh.position.set(p.x + this.drift.x, isActor && mover && !s.reduced ? Math.abs(Math.sin(cue!.progress*cue!.duration/130*Math.PI))*.035 : 0, p.z + this.drift.z);
+      if (q) this.drift.set(q.x - p.x, 0, q.z - p.z).normalize().multiplyScalar(advance - recoil);
+      else this.drift.set(0, 0, 0);
+      const footX = p.x + this.drift.x, footZ = p.z + this.drift.z;
+      a.mesh.position.set(footX, rise, footZ);
+      // Registration corrects only the picture. The physical step, contact
+      // shadow and flight origin must not teleport when a longer cel appears.
+      if (isActor && !painted && !s.reduced) {
+        const shift = flip * contactRegistration(a.portrait, frame);
+        a.mesh.position.x += this.camera.matrixWorld.elements[0] * shift;
+        a.mesh.position.z += this.camera.matrixWorld.elements[2] * shift;
+      }
       // Camera-facing cutouts retain their illustrated anatomy at steep angles.
       // Their registered foot origin remains on the physical ground cell.
       a.mesh.quaternion.copy(this.camera.quaternion);
+      if (tilt) a.mesh.rotateZ(flip * tilt);
       a.mesh.scale.set(flip, 1, 1);
       const { columns, rows } = a;
-      if (expeditionActor(a.portrait)) frame = expeditionPose(u.id, cue, a.portrait);
+      if (painted) frame = expeditionPose(u.id, poseCue, a.portrait);
+      if (s.reduced && cue && cue.kind !== 'down' && (isActor || isTarget)) {
+        // A single contact image instead of cycling an entire sheet in 420 ms.
+        const contact = cue.progress >= cue.impact && ['strike', 'heal', 'damage', 'interact'].includes(cue.kind);
+        const still = { ...cue, progress: cue.impact };
+        if (painted) frame = expeditionPose(u.id, contact ? still : null, a.portrait);
+        else if (!contact) frame = idle;
+        else if (isTarget && cue.hit !== false && ['strike', 'damage'].includes(cue.kind)) frame = wagon ? 8 : 17;
+        else if (isActor && !wagon && cue.kind !== 'damage') frame = actionFrame(still, a.portrait);
+      }
       a.texture.offset.set(frame % columns / columns, 1 - (Math.floor(frame / columns) + 1) / rows);
       a.mesh.material.color.setHex(u.acted && !duel ? 0xb7bdc7 : 0xffffff);
       a.mesh.material.opacity = down ? 1-cinematicEase((cue!.progress-.65)/.35) : u.hp <= 0 && !(isTarget && ['strike','damage'].includes(cue?.kind ?? '')) ? 0 : 1;
       if (bystander) a.mesh.material.opacity *= 1-isolation;
-      (a.shadow.material as T.MeshBasicMaterial).opacity=.24*a.mesh.material.opacity;
-      const flash=isTarget && cue?.hit!==false && ['strike','damage'].includes(cue?.kind ?? '') && cue!.progress>=cue!.impact && cue!.progress<cue!.impact+.08;
-      if(flash) a.mesh.material.color.setHex(cue?.critical?0xffc694:0xffd4c2);
+      if (isTarget && cue && cue.hit !== false && (cue.kind === 'strike' || cue.kind === 'damage') && cue.progress >= cue.impact) {
+        const flash = 1 - cinematicEase((cue.progress - cue.impact) * cue.duration / 160);
+        const strength = flash * (s.reduced ? .24 : cue.critical ? 1.4 : .8);
+        const color = a.mesh.material.color;
+        color.r *= 1 + strength;
+        color.g *= 1 - strength * .22;
+        color.b *= 1 - strength * .43;
+      }
       if (isTarget && cue?.kind==='spawn') a.mesh.material.opacity=cinematicEase((cue.progress-cue.impact)/.4);
-      if (down) a.mesh.position.y=-cinematicEase(cue!.progress)*.14;
-      a.shadow.position.set(a.mesh.position.x, .02, a.mesh.position.z);
+      (a.shadow.material as T.MeshBasicMaterial).opacity = (.23 - rise * .7) * a.mesh.material.opacity;
+      a.shadow.rotation.set(-Math.PI / 2, Math.atan2(-sight.x,-sight.z), 0, 'YXZ');
+      a.shadow.scale.x = 1 + isolation * (wagon ? .8 : .4);
+      a.shadow.position.set(footX, .02, footZ);
       a.ring.position.set(p.x, .025, p.z); a.ring.visible = a.ring.visible && !duel;
       a.ring.scale.setScalar(u.id === s.selected ? 1.22 : 1);
     }
-    this.fx.visible = false;
-    if (cue?.effect && !['camera-in', 'camera-out'].includes(cue.kind) && cue.progress > .22 && cue.progress < .96 && !(cue.hit === false && cue.progress >= cue.impact)) {
-      const spec = EFFECT_FRAMES[cue.effect], url = `/assets/animations/${spec.sheet}.webp`;
-      if (this.fxTexture?.userData.url !== url) {
-        if (this.fxTexture) { this.fxTexture.dispose(); this.resources.delete(this.fxTexture); }
-        this.fxTexture = this.own(this.texture(url).clone()); this.fxTexture.userData.url = url; this.fxTexture.repeat.set(1 / 6, 1 / 6); this.fxTexture.needsUpdate = true; (this.fx.material as T.SpriteMaterial).map = this.fxTexture;
-      }
-      const a = s.battle.units.find(u => u.id === cue.actor), b = s.battle.units.find(u => u.id === cue.target) ?? a;
-      const projectile = cue.kind === 'strike' && a && b && usesProjectile(a, cue.mode);
-      const root = cue.effect === 'root' && a?.hero === 'natasha';
-      const release = cue.impact*.5;
-      const phase = clamp((cue.progress - release) / (cue.impact - release), 0, 1);
-      const at = b && projectile && !root && a ? { x: a.x + (b.x - a.x) * phase, y: a.y + (b.y - a.y) * phase } : cue.point ?? b;
-      if (at && (!root || cue.progress>=cue.impact) && (projectile ? cue.progress>=release : cue.kind==='heal'||cue.kind==='interact'||cue.progress>=cue.impact)) {
-        const p = worldPoint(at); this.fx.position.set(p.x, root ? .15 : 1.05, p.z); this.fx.scale.setScalar(cue.critical ? 3.3 : root ? 2.8 : 2.1);
-        this.fxTexture!.offset.set((['heal','interact','spawn','damage'].includes(cue.kind) ? Math.min(5,Math.floor(clamp((cue.progress-.22)/.74,0,.999)*6)) : effectFrame(cue, !!projectile)) / 6, (5 - spec.row) / 6);
-        this.fx.visible = true; (this.fx.material as T.SpriteMaterial).opacity = cue.progress > .85 ? (1 - cue.progress) / .15 : 1;
-      }
-    }
     this.renderer.render(this.scene, this.camera);
+    this.paintEffects(s);
+  }
+
+  private paintEffects({ cue, battle, reduced }: SceneState) {
+    const canvas = this.ink;
+    if (!hasActionEffect(cue) || !cue.effect) {
+      if (canvas.style.display !== 'none') canvas.style.display = 'none';
+      return;
+    }
+    const actor = battle.units.find(u => u.id === cue.actor);
+    const u = battle.units.find(u => u.id === cue.target);
+    // A missed shot continues toward the empty spot, never homing in on
+    // the dodging figure. Other effects follow the current illustrated cel.
+    const target = cue.point ?? (u && cue.hit === false ? { x: u.x, y: u.y } : u) ?? actor;
+    if (!target) { canvas.style.display = 'none'; return; }
+    const anchor = (point: Point) => {
+      const feet = this.projectHead(point, 0);
+      return { ...feet, height: Math.max(1, feet.y - this.projectHead(point, 2.24).y) };
+    };
+    const fx = actionLayout(cue, anchor(actor ?? target), anchor(target), reduced);
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const ratio = Math.min(this.renderer.getPixelRatio(), 1.5);
+    const w = Math.round(this.width * ratio), h = Math.round(this.height * ratio);
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    ctx.clearRect(0, 0, this.width, this.height);
+    canvas.style.display = 'block';
+    paintAction(ctx, fx);
+    const { visible, frame, size, point, angle, side, opacity } = fx.sprite;
+    if (!visible) return;
+    const spec = EFFECT_FRAMES[cue.effect];
+    const sheet = this.texture(`/assets/animations/${spec.sheet}.webp`).image as HTMLImageElement;
+    if (!sheet?.naturalWidth) return;
+    const cell = sheet.naturalWidth / 6;
+    ctx.save();
+    ctx.translate(point.x, point.y);
+    ctx.scale(side, 1);
+    ctx.rotate(angle);
+    ctx.globalAlpha = opacity;
+    ctx.drawImage(sheet, frame * cell, spec.row * cell, cell, cell, -size / 2, -size / 2, size, size);
+    ctx.restore();
   }
   dispose() {
+    this.ink.remove();
     this.disposed = true;
     for (const r of this.resources) r.dispose();
     this.resources.clear(); this.textures.clear();

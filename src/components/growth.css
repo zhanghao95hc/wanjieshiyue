@@ -208,3 +208,79 @@
     padding-inline: 11px;
   }
 }
+/* Training ledger */
+details.growth-preview {
+  color: #35324d;
+  background: linear-gradient(100deg, #ded9dc90, #fffaf07d);
+  border-color: #a98d6080;
+  border-left: 3px solid #54558b;
+}
+.growth-preview > summary:hover {
+  background: #f4deac44;
+}
+.growth-preview .growth-heading b {
+  color: #393960;
+}
+.growth-preview .growth-heading b svg {
+  color: #795121;
+}
+.growth-preview .growth-heading > svg {
+  color: #50517b;
+}
+.growth-xp {
+  color: #45445e;
+}
+.growth-xp progress {
+  height: 7px;
+  background: #d0c4ac;
+  accent-color: #54558b;
+  transform: skewX(-20deg);
+}
+.growth-xp progress::-webkit-progress-value {
+  background: linear-gradient(90deg, #34345a, #7374a6);
+}
+.growth-xp progress::-moz-progress-bar {
+  background: #54558b;
+}
+.growth-preview .growth-expanded {
+  background: #fffaf08f;
+  gap: 8px;
+  padding: 10px;
+}
+.growth-expanded strong {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #38365c;
+  font: 650 14px var(--serif);
+}
+.growth-expanded strong::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, #a78e57, transparent);
+}
+.growth-preview .growth-values > div {
+  background: #dbd6d94d;
+  font-family: var(--serif);
+}
+.growth-preview .growth-cycle li {
+  color: #f4dfb5;
+  background: #37395f;
+  border-bottom: 2px solid #caa465;
+}
+.growth-preview .growth-cycle b {
+  color: #fff9ec;
+}
+.growth-preview .growth-cycle li:first-child {
+  background: #565886;
+}
+.growth-coach {
+  color: #41374e;
+}
+.roster-view .growth-preview {
+  margin-block: 12px;
+}
+.roster-view .growth-expanded {
+  font-size: 13px;
+}

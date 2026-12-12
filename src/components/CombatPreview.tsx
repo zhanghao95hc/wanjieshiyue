@@ -3,7 +3,19 @@ import { abilityFor, artCost, artRange, artUses } from '../game/career-arts';
 import { available, effectiveAid, targetLegal, terrainBonus } from '../game/battle';
 import { projectCombat } from '../game/combat-projection';
 import { EliteForecast } from './EliteState';
+import { Portrait } from './Portrait';
+import { actorArt } from '../game/actor-art';
 import type { Battle, BattleAction, Mode, Unit } from '../game/types';
+
+function ProjectedGauge({ unit, hp }: { unit: Unit; hp: number }) {
+  const width = (value: number) => `${100 * Math.max(0, Math.min(value, unit.maxHp)) / unit.maxHp}%`;
+  return (
+    <i className="forecast-gauge" data-recovery={hp > unit.hp} aria-hidden="true">
+      <i style={{ width: width(Math.max(unit.hp, hp)) }} />
+      <i style={{ width: width(Math.min(unit.hp, hp)) }} />
+    </i>
+  );
+}
 
 export function CombatPreview({
   battle,
@@ -28,7 +40,7 @@ export function CombatPreview({
   const { possibleCounter: counter, conditionalCounter: conditional } = projection;
   const ineffective = f.heal && !effectiveAid(battle, unit, target, mode);
   return (
-    <div className="combat-forecast">
+    <div className="combat-forecast" data-support={f.heal}>
       <div className="forecast-scroll">
         <button className="text-button prediction-back" onClick={back}>
           <ArrowLeft size={14} />
@@ -36,12 +48,14 @@ export function CombatPreview({
         </button>
         <div className="section-rule">{f.heal ? '援护预测' : '交战预测'}</div>
         <div className="prediction-opponents">
-          <span>
+          <span className="forecast-fighter">
+            <Portrait id={actorArt(unit)} face className="forecast-face" />
             {unit.name}
             <small>{ability?.name ?? unit.weapon}</small>
           </span>
           {f.heal ? <Heart size={18} /> : <Swords size={18} />}
-          <span>
+          <span className="forecast-fighter">
+            <Portrait id={actorArt(target)} face className="forecast-face" />
             {target.name}
             <small>
               HP {target.hp}/{target.maxHp}
@@ -140,6 +154,7 @@ export function CombatPreview({
             <b>
               HP {unit.hp} → {projection.actorHp}
             </b>
+            <ProjectedGauge unit={unit} hp={projection.actorHp} />
             {projection.actorShield !== unit.shield && (
               <small>
                 护盾 {unit.shield} → {projection.actorShield}
@@ -151,6 +166,7 @@ export function CombatPreview({
             <b>
               HP {target.hp} → {projection.targetHp}
             </b>
+            <ProjectedGauge unit={target} hp={projection.targetHp} />
             {projection.targetShield !== target.shield ? (
               <small>
                 护盾 {target.shield} → {projection.targetShield}

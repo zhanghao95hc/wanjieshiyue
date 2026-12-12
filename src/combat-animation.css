@@ -25,6 +25,59 @@
   /* Keyframed transforms used to replace the sprite's horizontal reflection. */
   animation: none;
 }
+.flat-stage .unit-motion {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  translate: var(--flat-motion, none);
+}
+.flat-viewport[data-paused=true] .flat-stage * { animation-play-state: paused !important }
+.flat-viewport[data-reduced=true] .unit-token.selected .unit-art,
+.reduced-motion .flat-viewport .unit-token.selected .unit-art { animation: none !important }
+.flat-stage [data-duel=true] :is(.board-grid,.objective-markers,.unit-token:not(.performing)) {
+  opacity:calc(1 - var(--shot-focus));
+}
+.flat-stage [data-duel=true] .board-backdrop {
+  filter:brightness(calc(1 - .2 * var(--shot-focus))) saturate(calc(1 - .22 * var(--shot-focus)));
+}
+.flat-stage [data-duel=true] .action-result {
+  font-size:23px;
+}
+.flat-stage [data-duel=true] .action-result small {font-size:10px}
+.flat-stage [data-duel=true] .unit-token.performing .unit-name {font-size:9px}
+.flat-stage [data-playing=true] .unit-token.performing :is(.elite-badge,.unit-status) { visibility: hidden }
+.flat-stage .unit-token.performing .unit-name {
+  bottom: 8%;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.flat-stage .unit-token[data-facing="1"] .unit-name { left: 30% }
+.flat-stage .unit-token[data-facing="-1"] .unit-name { left: 70% }
+.flat-stage .unit-token.performing .mini-hp {
+  height: 6px;
+  width: 90%;
+  left: 5%;
+  bottom: -10%;
+  border-color: #e2cb9b;
+  box-shadow: 0 0 0 1px #221b33d9,0 2px 3px #17182d88;
+}
+/* Side-step the upper label and bar as a pair when the lower head would
+   otherwise reach them. Hit areas stay on their actual map cells. */
+.flat-stage .unit-token[data-stacked] .unit-name {
+  left:-43%;
+  bottom:56%;
+  max-width:130%;
+}
+.flat-stage .unit-token[data-stacked] .mini-hp { left:-88%; bottom:38% }
+.flat-stage .unit-token[data-stacked=right] .unit-name { left:143% }
+.flat-stage .unit-token[data-stacked=right] .mini-hp { left:98% }
+/* The bar itself jumps on contact. Its lost or restored segment is driven by
+   cue progress so pausing, seeking or skipping cannot leave a CSS tween behind. */
+.flat-stage .mini-hp i { transition: none }
+.flat-stage .mini-hp > span { position:absolute; top:0; bottom:0 }
+.flat-stage .hp-lost { background:#ffda7d }
+.flat-stage .hp-gained { background:#d5fff1; box-shadow:0 0 6px #88ffc5 }
 .flat-stage .unit-status {
   /* Keep status tags beside the figure, opposite its elite marker. */
   right: auto;
@@ -38,7 +91,7 @@
 .flat-stage .unit-status:has(b:nth-child(3)) { top: -44%; }
 .flat-stage .unit-status b { padding: 1px; }
 .flat-stage .action-result .shield-result {
-  font: 700 14px/1.35 var(--serif);
+  font: 700 13px/1.3 var(--serif);
   letter-spacing: .04em;
   color: #c9ffe2;
   background: #163f42ed;
@@ -59,19 +112,34 @@
 .animated-unit-art{position:absolute;display:block;background-repeat:no-repeat;pointer-events:none;transform-origin:50% 84%;overflow:visible}
 .unit-token.performing{filter:drop-shadow(0 3px 2px #15212888);z-index:60}
 .unit-token.performing .unit-ring{box-shadow:0 0 0 2px #fff3bc88,0 0 14px #ffe6a377}
-.unit-token.struck .animated-unit-art{filter:brightness(1.3) drop-shadow(0 0 3px #fff0b7)}
-.flat-stage .unit-token.performing .unit-art{translate:var(--flat-motion,none)}
-.reduced-motion .flat-stage .unit-token.performing .unit-art{translate:none}
-.unit-token.dodging{filter:brightness(1.1)}
+.flat-stage .unit-token.performing .animated-unit-art { filter:brightness(var(--flat-hit,1)) }
+.flat-stage .unit-token.dodging .unit-ring { border-color:#beefff; box-shadow:0 0 9px #aadeff99 }
+.flat-stage .unit-token.struck .unit-ring { border-color:#ffb17e; box-shadow:0 0 8px #ff774eaa }
+.flat-stage .unit-token.retreating .animated-unit-art { filter:saturate(.6) }
 .unit-token.retreating .unit-ring,.unit-token.retreating .unit-name,.unit-token.retreating .mini-hp,.unit-token.retreating .unit-status{opacity:0}
-.battle-board[data-playing=true] .map-cell{opacity:.35;pointer-events:none;transition:opacity .15s}
+.battle-board[data-playing=true] .map-cell{opacity:.35;pointer-events:none;transition:none}
 .battle-board[data-playing=true] .token-select{pointer-events:none}
 .battle-effect{position:absolute;z-index:75;pointer-events:none;background-repeat:no-repeat;transform-origin:center;filter:drop-shadow(0 0 5px #f9e7c730)}
 .battle-effect.critical-effect{filter:drop-shadow(0 0 12px #fff1b477) brightness(1.15)}
-.action-result{position:absolute;z-index:78;pointer-events:none;transform:translate(-50%,-80%);display:flex;flex-direction:column;justify-content:center;align-items:center;font-family:var(--serif);font-size:29px;font-weight:700;color:#fff6d9;text-shadow:0 2px 0 #6d281b,-1px -1px 2px #24180f,2px 3px 4px #000;white-space:nowrap;line-height:1.4}
-.action-result.healing{color:#bbffd2;text-shadow:0 2px 0 #17442d,1px 2px 4px #112c1c}
-.action-result.critical-result{color:#fff0a6;font-size:31px}
-.action-result small{font-family:"Microsoft YaHei",sans-serif;font-size:11px;letter-spacing:2px;color:#ffecd0;background:#142735b0;padding:3px 6px;text-shadow:none;border:1px solid #d6b97977}
+.action-result {
+  position:absolute; z-index:78; pointer-events:none;
+  display:flex; flex-direction:column; justify-content:center; align-items:center; gap:3px;
+  font:800 clamp(22px,3.8cqh,32px)/1.2 var(--serif);
+  font-variant-numeric:tabular-nums;
+  color:#fff6de; white-space:nowrap;
+  -webkit-text-stroke:3px #391d2b;
+  paint-order:stroke fill;
+  text-shadow:0 2px 0 #782c35,1px 3px 5px #100b26e6;
+}
+.action-result.healing { color:#c8ffdc; -webkit-text-stroke-color:#153c35; text-shadow:0 2px #194738,1px 3px 5px #15242c }
+.action-result.evaded { color:#d4f4ff; -webkit-text-stroke-color:#21284d; text-shadow:0 2px #1f4050,1px 3px 5px #181733 }
+.action-result.critical-result { color:#ffda7c; font-size:clamp(23px,4.3cqh,35px); -webkit-text-stroke-color:#532033 }
+.action-result small {
+  font:600 12px/1.25 "Microsoft YaHei",sans-serif; letter-spacing:.08em;
+  color:#ffebc1; background:#252542f2; border:1px solid #dab774;
+  padding:2px 7px; text-shadow:none; -webkit-text-stroke:0;
+  clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%);
+}
 .field-column{position:relative}
 .playback-caption{position:absolute;left:22px;bottom:127px;z-index:80;max-width:min(480px,calc(100% - 44px));padding:12px 19px 14px;background:#112838f5;border-left:3px solid #d9ba74;box-shadow:0 5px 20px #06152077;color:#fff0ce;pointer-events:none;overflow:hidden}
 .playback-caption strong{display:block;font-family:var(--serif);font-size:16px;font-weight:500;letter-spacing:1px;line-height:1.6}
@@ -79,4 +147,20 @@
 .playback-caption>i{position:absolute;left:0;bottom:0;height:2px;background:#d6c38e}
 .animation-loading{position:absolute;inset:99px 0 115px;z-index:90;display:grid;place-items:center;background:#142735e8;font-family:var(--serif);font-size:17px;color:#e6d5b1;letter-spacing:2px}
 @media(max-width:1000px){.playback-caption{bottom:196px;left:12px;max-width:calc(100% - 24px);padding:10px 13px}.playback-caption strong{font-size:13px}.playback-caption span{font-size:10px}.animation-loading{bottom:180px}}
-@media(max-width:700px){.playback-caption{bottom:195px;left:9px;max-width:calc(100% - 18px);padding:8px 11px 10px}.playback-caption strong{font-size:13px}.playback-caption span{font-size:9px;max-width:320px}.action-result{font-size:23px}.action-result small{font-size:8px}.action-result.critical-result{font-size:25px}}
+@media(max-width:700px){.playback-caption{bottom:195px;left:9px;max-width:calc(100% - 18px);padding:8px 11px 10px}.playback-caption strong{font-size:13px}.playback-caption span{font-size:9px;max-width:320px}.action-result{font-size:22px}.action-result small{font-size:11px}.action-result.critical-result{font-size:24px}}
+.battle-footnote .flat-controls {
+  width:100%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:clamp(8px,4vw,36px);
+}
+.battle-footnote .flat-controls button {
+  border:0;
+  font:inherit;
+  line-height:1.1;
+  min-height:26px;
+  padding:3px 8px;
+  white-space:nowrap;
+}
+.battle-footnote .flat-controls button:is(:hover,:focus-visible) {background:#595780}

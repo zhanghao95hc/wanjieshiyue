@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-56 -56 112 112" fill="none">
+  <defs>
+    <linearGradient id="aurum" x1="0" x2=".4" y1="0" y2="1">
+      <stop stop-color="#ffe2a0"/><stop offset=".4" stop-color="#ffefc7"/><stop offset="1" stop-color="#d39b49"/>
+    </linearGradient>
+    <g id="ray" fill="url(#aurum)">
+      <path d="M0-55 9-8 0 1-9-8ZM0-44V-1L6-9Z" fill-rule="evenodd"/>
+      <path d="m-8-15-16-9 9 16 7 1Z"/>
+      <path d="M-29-28-19-37-13-36-24-31Z"/>
+      <path d="M-6-40 0-48 6-40M-37-12Q-28-33-11-35" stroke="#deb875" stroke-width="1.6" fill="none"/>
+    </g>
+  </defs>
+  <circle r="31" stroke="#ffda93" stroke-width="1.6"/>
+  <use href="#ray"/><use href="#ray" transform="rotate(90)"/><use href="#ray" transform="rotate(180)"/><use href="#ray" transform="rotate(270)"/>
+  <path fill="#fff2cc" d="M0-10 10 0 0 10-10 0Z"/>
+</svg>

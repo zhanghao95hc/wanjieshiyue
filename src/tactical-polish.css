@@ -21,7 +21,7 @@
 .large-text .local-command small,.large-text .local-range-note,.large-text .small-print,.large-text .projection-assumption,.large-text .action-popover .counter-line,.large-text .forecast-speed small,.large-text .inspector-skill p{font-size:13px!important}.large-text .unit-name{font-size:12px}.large-text .dialogue-box>p{font-size:19px}
 .reduced-motion *,.reduced-motion *:before,.reduced-motion *:after{animation-duration:.001ms!important;transition-duration:.001ms!important;scroll-behavior:auto!important}.reduced-motion .action-result{margin-top:0!important}
 .animated-unit-art{background-repeat:no-repeat;clip-path:inset(.5px)}
-.title-panel .title-buttons{flex-wrap:wrap}.title-panel .title-buttons>.button{flex:1 1 150px;min-width:0}
+
 @media(min-width:1001px){.battle-layout{height:calc(100svh - 72px);min-height:600px}.battle-board{width:min(100%,calc((100svh - 328px - var(--convoy-space,0px))*var(--board-aspect)))}.battle-board[style*="1.35"]{width:min(135%,calc((100svh - 328px - var(--convoy-space,0px))*var(--board-aspect)*1.35))}}
 @media(min-width:701px){.teaching-panel{top:32px;transform:none;max-height:calc(100svh - 220px)}.camp-events{position:fixed;top:320px;bottom:90px;max-height:none;overflow:auto;scrollbar-width:thin}.camp-depart{position:fixed;bottom:14px;right:40px;width:360px;margin:0}.camp-resources{position:fixed;bottom:25px;left:40px}}
 @media(max-width:1000px) and (min-width:701px){.mission-status{font-size:11px}.teaching-panel{max-height:calc(100svh - 150px)}}

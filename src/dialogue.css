@@ -1,0 +1,133 @@
+/* The portrait and the dialogue occupy separate rows. Long text grows upwards
+   without obscuring the speaker. Only the foot of the image crosses the seam. */
+.story-screen.folio-scene {
+  display: grid;
+  grid-template-rows: minmax(165px, 1fr) auto;
+  height: calc(100svh - var(--bar-height));
+  min-height: 0;
+  padding: 0 max(5%, (100% - 1260px) / 2) clamp(15px, 4.3svh, 48px);
+  overflow-y: auto;
+  background-color: #31304b;
+  background-position: center 46%;
+  isolation: isolate;
+}
+.folio-scene::before {
+  position: absolute; content: ''; inset: 0;
+  background: linear-gradient(0deg,#100f2cd9, #25203b1c 39%, transparent 76%, #1a1a3838);
+  z-index: -1; pointer-events: none;
+}
+.folio-scene .story-title {
+  top: 4.5%; left: 0; transform: none;
+  gap: 10px; max-width: 36%;
+  font-size: clamp(16px, 1.45vw, 24px);
+  background: linear-gradient(95deg,#1b1b3dfb,#3d3d6bf5);
+  padding: 11px 44px 11px max(2.6vw, 22px);
+  border-block: 1px solid var(--brass);
+  box-shadow: inset 0 3px 0 #282743,inset 0 4px #bea67884,inset 0 -3px 0 #282743,inset 0 -4px #bea67884;
+  clip-path: polygon(0 0,100% 0,calc(100% - 26px) 100%,0 100%);
+}
+.folio-scene .story-title img { width: 1.5em }
+.folio-scene .story-skip, .camp-story-overlay .event-back {
+  top: 4.5%; right: 3%;
+  color: #fff3d6; background: #202140dd;
+  font: 600 14px/1.4 var(--serif);
+  padding: 9px 16px; border: 1px solid #debf83; z-index: 6;
+}
+.folio-scene .story-skip:hover, .camp-story-overlay .event-back:hover { background: #47497b; }
+.folio-scene .story-character {
+  position: relative; grid-row: 1; inset: auto; height: auto;
+  max-height: none; min-height: 0; min-width: 0;
+  margin: 2svh 0 -12px; animation: none;
+}
+.folio-scene .story-character .portrait {
+  position: absolute; inset: auto auto 0; width: 100%; height: 100%; max-width: 100%;
+  animation: portrait-enter .26s ease-out; aspect-ratio: auto;
+}
+.folio-scene .story-character .portrait.company-portrait { width: min(100%, 96svh); height: 100% }
+.folio-scene .dialogue-box {
+  grid-row: 2;
+  position: relative;
+  inset: auto;
+  min-height: clamp(160px, 22svh, 228px);
+  padding: 0 clamp(26px, 4vw, 64px) 14px;
+  background: var(--paper-grain);
+  border: 1px solid #b89762;
+  box-shadow: inset 0 0 0 6px #fff5db,inset 0 0 0 7px #ceb17b,0 0 0 3px #27253e,0 0 0 4px #dac392,0 14px 32px #0e0d2299;
+  color: var(--quill);
+  display: flex;
+  flex-direction: column;
+}
+.folio-scene .dialogue-box::before, .folio-scene .dialogue-box::after {
+  content: ''; position: absolute; width: 52px; height: 52px;
+  background: url('/assets/folio/corner.svg') center/contain no-repeat;
+  filter: brightness(.73) saturate(.8);
+}
+.folio-scene .dialogue-box::before { left: 5px; bottom: 5px; transform: scaleY(-1) }
+.folio-scene .dialogue-box::after { right: 5px; top: 5px; transform: scaleX(-1) }
+.folio-scene .dialogue-speaker {
+  position: relative;
+  padding: 9px 42px 9px 26px;
+  gap: 14px;
+  min-width: clamp(205px, 18vw, 320px);
+  background: linear-gradient(110deg, #272846, #444579);
+  border: none; border-block: 2px solid var(--brass);
+  margin: -25px 0 12px -16px;
+  color: #fff0ce;
+  box-shadow: inset 0 0 0 2px #262746,inset 0 0 0 3px #ba9860aa;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 26px) 100%, 0 100%);
+}
+.folio-scene .dialogue-speaker h2 { font-size: clamp(19px,1.6vw,26px); letter-spacing: .15em; }
+.folio-scene .dialogue-speaker img { width: 27px }
+.line-count { position: absolute; right: 36px; top: 16px; color: #756046; font: 600 14px var(--serif); letter-spacing: .13em; }
+.folio-scene .dialogue-box>p { line-height: 1.85; margin: 8px 0 12px; font-weight: 500; font-size: clamp(17px,1.4vw,23px); }
+.large-text .folio-scene .dialogue-box>p { font-size: clamp(19px,1.6vw,26px) }
+.dialogue-tools, .dialogue-tools button { display: flex; align-items: center; gap: 10px }
+.dialogue-tools { margin-top: auto; justify-content: space-between; }
+.dialogue-tools .dialogue-next, .dialogue-tools .story-previous {
+  position: static;
+  color: #545073; font: 600 15px var(--serif);
+  background: transparent; border: none; padding: .4em 0; gap: 3px;
+}
+.dialogue-tools .story-previous { color: #675b52; font-size: 14px; }
+.dialogue-tools .dialogue-next { margin-left: auto; letter-spacing: .12em; }
+.dialogue-tools .dialogue-next::after { content: ''; width: 38px; height: 24px; background: url('/assets/folio/pointer.svg') center/contain no-repeat; filter: brightness(.75); }
+.dialogue-next svg { display: none }
+.dialogue-tools .dialogue-next:hover, .dialogue-tools .story-previous:hover { color: #292749; text-decoration: underline; text-underline-offset: 4px; }
+.dialogue-tools .dialogue-choices { margin: 0 0 2px auto }
+.dialogue-tools .dialogue-choices .button { background: var(--banner); color: #ffefd0; padding: 10px 20px; font-size: 14px; font-family: var(--serif); }
+.dialogue-tools .dialogue-choices .button:hover { background: var(--iris) }
+.camp-story-overlay { inset: var(--bar-height) 0 0; }
+@media(max-width:700px) {
+  .story-screen.folio-scene { padding: 0 14px 16px; }
+  .folio-scene .story-title {
+    top: 11px; max-width: calc(100% - 130px); gap: 5px;
+    padding: 9px 19px 9px 12px; font-size: 14px; letter-spacing: 1px;
+    clip-path: polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%);
+  }
+  .folio-scene .story-skip, .camp-story-overlay .event-back { top: 11px!important; right: 10px; font-size: 12px; padding: 9px 8px; }
+  .folio-scene .story-character { margin: 71px -14px -12px; width: auto }
+  .folio-scene .story-character .portrait.company-portrait { width: 100% }
+  .folio-scene .dialogue-box { min-height: 215px; padding: 0 20px 10px; }
+  .folio-scene .dialogue-speaker { min-width: 148px; gap: 7px; margin: -20px 0 6px -8px; max-width: 85%; padding: 8px 28px 8px 16px; }
+  .folio-scene .dialogue-speaker h2 { font-size: 16px; letter-spacing: 1px; overflow-wrap: anywhere }
+  .folio-scene .dialogue-speaker img { width: 22px }
+  .line-count { top: 14px; right: 20px; font-size: 12px; }
+  .folio-scene .dialogue-box>p { font-size: 15px; line-height: 1.8; margin: 12px 0; }
+  .large-text .folio-scene .dialogue-box>p { font-size: 17px; }
+  .dialogue-tools .dialogue-choices { flex: 1; max-width: 74%; flex-direction: column; }
+  .dialogue-tools .dialogue-choices .button { padding: 8px; min-height: 36px; font-size: 13px }
+  .dialogue-tools .story-previous { white-space: nowrap; font-size: 12px; }
+}
+@media (max-height:570px) and (min-aspect-ratio: 6/5) {
+  .story-screen.folio-scene { grid-template-rows: minmax(125px,1fr) auto; padding: 0 18px 12px }
+  .folio-scene .story-character { margin: 0 0 -12px }
+  .folio-scene .story-title, .folio-scene .story-skip, .camp-story-overlay .event-back { top: 12px; font-size: 12px; max-width: 33%; padding-block: 8px }
+  .folio-scene .dialogue-box { min-height: 0; padding: 0 18px 7px; }
+  .folio-scene .dialogue-speaker { padding: 5px 22px; min-width: 160px; margin: -17px 0 0; }
+  .folio-scene .dialogue-speaker h2 { font-size: 15px; }
+  .folio-scene .dialogue-speaker img { width: 20px }
+  .line-count { top: 9px; font-size: 12px; }
+  .folio-scene .dialogue-box>p { font-size: 14px; line-height: 1.6; margin: 9px 0 0; }
+  .dialogue-tools .dialogue-choices { flex-direction: row; margin-top: 4px }
+  .dialogue-tools .dialogue-choices .button { padding: 5px 12px; font-size: 12px; }
+}

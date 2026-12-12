@@ -57,7 +57,7 @@ export function effectFor(actor: Unit, visual: ActionVisual): EffectName {
     if (effect === 'disarm' || effect === 'root') return effect;
     if (effect === 'burn') return 'fire';
   }
-  return actor.magic ? 'arcane' : actor.range[0] > 1 ? 'arrow' : 'slash';
+  return actor.magic ? 'arcane' : actor.range[0] > 1 || ['alu', 'sam', 'sun'].includes(actor.hero ?? '') ? 'arrow' : 'slash';
 }
 
 // Replay the actual resolved events. Never roll combat a second time or infer

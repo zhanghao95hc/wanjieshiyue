@@ -61,7 +61,8 @@ export function paintedPose(id: string, art: string, cue: PlaybackCue | null) {
   const { progress: p, impact: hit } = cue;
   if (cue.target === id) {
     if (cue.kind === 'down') return 7;
-    if ((cue.kind === 'strike' || cue.kind === 'damage') && cue.hit !== false && p >= hit && p < hit + 0.25)
+    if ((cue.kind === 'strike' || cue.kind === 'damage') && cue.hit !== false && p >= hit &&
+      (p < hit + 0.25 || cue.after.units.some(u => u.id === id && u.hp <= 0)))
       return 3;
   }
   if (cue.actor !== id) return 0;
@@ -73,22 +74,18 @@ export function paintedPose(id: string, art: string, cue: PlaybackCue | null) {
   if (!['strike', 'heal', 'interact'].includes(cue.kind) || p < 0.07 || p >= 0.94) return 0;
   // The illustrated hammer completes its swing in cel 6.
   if (art === 'thor' && cue.kind === 'strike') return p < hit * 0.56 ? 4 : p < hit ? 5 : 6;
-  const ranged = [
-    'huang',
-    'courier',
-    'alu',
-    'clint',
-    'skadi',
-    'sun',
-    'janet',
-    'sam',
-    'cenfeng',
-    'yueying',
-    'yinsuo',
-  ].includes(art);
-  const caster =
+  // Bow sheets show tension in cel 5 and the empty string in cel 6.
+  // The other ranged sheets draw the launch in cel 5 itself.
+  const bow = ['huang', 'courier', 'clint', 'skadi', 'sun', 'cenfeng', 'sam'].includes(art);
+  if (bow && cue.kind === 'strike') return p < hit * .24 ? 4 : p < hit * .5 ? 5 : 6;
+  if (['alu', 'janet', 'yinsuo', 'yueying'].includes(art) && cue.kind === 'strike')
+    return p < hit * .43 ? 4 : p < hit * .86 ? 5 : 6;
+  const caster = cue.before.units.some(u => u.id === id && (u.magic || u.range[1] > 1)) ||
     [
       'oracle',
+      'leizhen',
+      'liang',
+      'hermione',
       'north',
       'neville',
       'eir',
@@ -107,8 +104,8 @@ export function paintedPose(id: string, art: string, cue: PlaybackCue | null) {
       'moran',
       'yunxiao',
     ].includes(art) || cue.kind !== 'strike';
-  const release = ranged ? 0.24 : caster ? 0.45 : 0.83;
+  const release = caster ? 0.45 : 0.83;
   if (p < hit * release) return 4;
-  if (p < (ranged ? hit * 0.53 : hit + (caster ? 0.09 : 0.12))) return 5;
+  if (p < hit + (caster ? 0.09 : 0.12)) return 5;
   return 6;
 }

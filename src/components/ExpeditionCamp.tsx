@@ -2,7 +2,7 @@ import { skillSummary, heroUnit } from '../game/battle';
 import { heatLegacy } from '../game/beacon-story';
 import { CompanyPanel } from './CompanyPanel';
 import { useState } from 'react';
-import { ArrowRight, Flag } from 'lucide-react';
+import { ArrowRight, BookOpen, Check, Flag, Shield } from 'lucide-react';
 import { HEROES, MISSION_INFO } from '../game/data';
 import { Story } from './Story';
 import { chapterRoster, CORPS, HEAT, fieldStories, drillEffects } from '../game/expedition';
@@ -57,9 +57,9 @@ export function ExpeditionCamp({
       </div>
     );
   return (
-    <main className="expedition-camp" data-mission={ex.mission}>
+    <main className="expedition-camp campus-folio" data-mission={ex.mission}>
       <section className="exp-brief">
-        <small>
+        <small className="folio-date">
           {info.chapter}　／　{beacon ? '雾港夜航' : '盐湾远征'}
         </small>
         <h1>{info.title}</h1>
@@ -93,9 +93,11 @@ export function ExpeditionCamp({
           </div>
         </div>
         <div className="exp-talk">
+          <span className="event-portraits">{story.pair.map(id => <Portrait key={id} id={id} face />)}</span>
           <small>{story.pair.map((id) => displayName(state, id)).join(' × ')}</small>
           <button className="button ghost" disabled={!!drill} onClick={() => setTalk(true)}>
             {drill ? drillEffects[drill] : '营地交谈 · ' + story.title}
+            {drill ? <Check size={16}/> : <ArrowRight size={16}/>}
           </button>
         </div>
       </section>
@@ -105,9 +107,9 @@ export function ExpeditionCamp({
           <h2>出征准备</h2>
         </header>
         <div className="exp-tabs" aria-label="筹备项目">
-          {(['编队', '研修', '调度'] as const).map((t) => (
+          {([['编队', Shield], ['研修', BookOpen], ['调度', Flag]] as const).map(([t, Icon]) => (
             <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>
-              {t}
+              <Icon size={16}/>{t}
             </button>
           ))}
         </div>

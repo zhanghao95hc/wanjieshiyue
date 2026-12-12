@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, HeartHandshake, RefreshCw, Search } from 'lucide-react';
+import { ArrowRightLeft, Check, HeartHandshake, RefreshCw, Search, UsersRound } from 'lucide-react';
 import { Portrait } from './Portrait';
 import { GrowthPreview } from './GrowthPreview';
 import { SupportStories } from './SupportStories';
@@ -14,6 +14,7 @@ import { heroUnit, attackSpeed, skillSummary, rangeFor } from '../game/battle';
 import { abilityFor, artSummary, CAREER_ARTS } from '../game/career-arts';
 import { catchUpCost, coaching, partnership, partnerBonus, rankNames } from '../game/partnership';
 import type { Campaign, CampaignAction, HeroId, Unit } from '../game/types';
+import './roster-folio.css';
 
 type Props = { state: Campaign; dispatch: (action: CampaignAction) => void; regroup?: boolean };
 const techniques = ['skill', 'art'] as const;
@@ -87,6 +88,11 @@ export function PairPanel({ state, dispatch, regroup }: Props) {
       <div className="pair-summary" aria-live="polite">
         {record && pair ? (
           <>
+            <div className="pair-portraits" aria-hidden="true">
+              {pair.map((id) => (
+                <Portrait id={id} key={id} variant="dialogue" />
+              ))}
+            </div>
             <strong>
               {pair.map((id) => displayName(state, id)).join(' × ')}　{record.name}
             </strong>
@@ -204,9 +210,10 @@ export function CompanyPanel({ state, dispatch, regroup = false }: Props) {
     ? state.pair.map((v) => displayName(state, v)).join(' × ') + (pairActive ? '' : ' · 休整')
     : '选择搭档';
   return (
-    <section className="company-panel" aria-label="出战编队">
+    <section className="company-panel roster-folio" aria-label="出战编队">
       <header className="company-heading">
         <span>
+          <UsersRound size={16} aria-hidden="true" />
           出战 {party.length}/6　·　名册 {roster.length} 人
         </span>
         {!regroup && (
@@ -240,7 +247,7 @@ export function CompanyPanel({ state, dispatch, regroup = false }: Props) {
                   onClick={() => setSlot(i)}
                 >
                   {who && <Portrait id={who} face />}
-                  <span>{who ? displayName(state, who) : '空位'}</span>
+                  <span className="slot-name">{who ? displayName(state, who) : '空位'}</span>
                   {i === 0 && <small>队长</small>}
                 </button>
               );
@@ -347,7 +354,7 @@ export function CompanyPanel({ state, dispatch, regroup = false }: Props) {
               </div>
               {old && (
                 <small className="compare-hint">
-                  与{displayName(state, current)}相比　<span>+ 提升　− 降低</span>
+                  与{displayName(state, current)}相比 <span>+ 提升　− 降低</span>
                 </small>
               )}
               <Stats unit={u} previous={old} />
@@ -384,6 +391,7 @@ export function CompanyPanel({ state, dispatch, regroup = false }: Props) {
                   dispatch({ type: 'FIELD_SWAP', slot: index, hero: id });
                 }}
               >
+                {!locked && <ArrowRightLeft size={16} aria-hidden="true" />}
                 {id === 'lan'
                   ? '队长固定出战'
                   : id === current

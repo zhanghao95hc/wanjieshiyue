@@ -35,9 +35,10 @@ server.listen(0, '127.0.0.1');
 server.unref();
 const { chromium } = require(process.env.PLAYWRIGHT_PATH || 'playwright'),
   assert = require('node:assert/strict');
-const folder = process.argv[3] || 'docs/qa/0.12.1';
+const folder = process.argv[3] || path.join(require('node:os').tmpdir(), 'worlds-oath-0131');
 fs.mkdirSync(folder, { recursive: true });
-const screens = path.join(folder, '121-release-');
+const screens = path.join(folder, '131-release-');
+const desktopOnly = process.argv.includes('--desktop-only');
 (async () => {
   const browser = await chromium.launch({
     channel: process.env.BROWSER_CHANNEL || 'msedge',
@@ -83,6 +84,37 @@ const screens = path.join(folder, '121-release-');
       ),
     );
     await page.reload();
+    await el('.frontispiece').waitFor();
+    await el('.frontispiece h1 img').evaluate((img) => img.decode());
+    assert.equal(await el('.cover-commands .selected').innerText(), '开始新旅程');
+    await snap('title');
+    if (!desktopOnly) {
+      await mobile();
+      await snap('title-mobile');
+      await desktop();
+    }
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await el('.save-panel').waitFor();
+    await page.keyboard.press('Escape');
+    await button('开始新旅程').click();
+    await page.getByLabel('你的名字').fill('岚月');
+    await button('故事').click();
+    await button('启程').click();
+    await el('.dialogue-box').waitFor();
+    await snap('prologue');
+    await button('继续').click();
+    assert.equal(await el('.dialogue-speaker h2').innerText(), '岚月');
+    await button('上一句').click();
+    assert.equal(await el('.dialogue-speaker h2').innerText(), '诸葛亮');
+    await button('返回标题菜单').click();
+    await page.reload();
+    await button('开始新旅程').click();
+    await el('.replace-warning').waitFor();
+    await button('返回').click();
+    await button('继续旅程').click();
+    assert.equal(await el('.dialogue-speaker h2').innerText(), '岚月');
+    await button('返回标题菜单').click();
     const importSave = async (filename) => {
       await button('读取存档与备份').click();
       await el('input[type=file]').setInputFiles(filename);
@@ -98,18 +130,22 @@ const screens = path.join(folder, '121-release-');
       /军师\s*移动 5\s+攻速 10\s+个人技 1–2 格 × 3\s+职业技 · 封阵\s+2–4格/,
     );
     await snap('career');
-    await mobile();
-    await snap('career-mobile', true);
-    await desktop();
+    if (!desktopOnly) {
+      await mobile();
+      await snap('career-mobile', true);
+      await desktop();
+    }
     await button('编队').click();
     await el('.support-link').click();
     await snap('stories');
     await el('.vow-list button').filter({ hasText: '绳尾的红布' }).click();
     for (let i = 0; i < 4; i++) await el('.support-next').click();
     await snap('choice');
-    await mobile();
-    await snap('choice-mobile');
-    await desktop();
+    if (!desktopOnly) {
+      await mobile();
+      await snap('choice-mobile');
+      await desktop();
+    }
     await el('.vow-decide>div button').nth(1).click();
     assert.match(await el('.vow-details').innerText(), /赵云将轮休/);
     await el('.support-deploy').click();
@@ -127,14 +163,14 @@ const screens = path.join(folder, '121-release-');
     await snap('intel');
     assert.equal(await el('.recon-row').count(), 2);
     assert.equal(await el('.recon-row .elite-state').count(), 2);
-    await mobile();
-    await snap('intel-mobile');
+    if (!desktopOnly) await mobile();
+    if (!desktopOnly) await snap('intel-mobile');
     await el('[data-enemy="keeper-north"] .recon-locate').click();
     await el('[data-unit="keeper-north"].selected').waitFor();
     await wait(400);
-    await snap('locate-mobile');
+    if (!desktopOnly) await snap('locate-mobile');
     const box = await el('[data-unit="keeper-north"].selected').boundingBox();
-    assert.ok(box && box.x > 0 && box.x + box.width < 390);
+    assert.ok(box && box.x > 0 && box.x + box.width < page.viewportSize().width);
     await page.setViewportSize({ width: 1280, height: 720 });
     await el('.recon-open').click();
     await el('[data-enemy="keeper-south"] .recon-locate').click();
@@ -157,9 +193,11 @@ const screens = path.join(folder, '121-release-');
     ])
       assert.equal(await el(s).getAttribute('data-position'), val);
     console.log('intent', await el('.order-hint').innerText());
-    await mobile();
-    await snap('marks-mobile');
-    await desktop();
+    if (!desktopOnly) {
+      await mobile();
+      await snap('marks-mobile');
+      await desktop();
+    }
     await el('.party-member').nth(3).click();
     await el('.skill-command').click();
     await el('[data-unit="lan"] .token-select').press('Enter');
@@ -194,13 +232,13 @@ const screens = path.join(folder, '121-release-');
     await el('.order-pins.in-world .order-risk').waitFor();
     await wait(700);
     await snap('webgl');
-    await mobile();
+    if (!desktopOnly) await mobile();
     await el('.recon-open').click();
     await el('[data-enemy="keeper-south"] .recon-locate').click();
     await wait(1300);
-    await snap('webgl-mobile');
+    if (!desktopOnly) await snap('webgl-mobile');
     const focus = await el('.selected[data-unit="keeper-south"]').boundingBox();
-    assert.ok(focus && Math.abs(focus.x + focus.width / 2 - 195) < 32);
+    assert.ok(focus && Math.abs(focus.x + focus.width / 2 - page.viewportSize().width / 2) < 32);
     async function resetView() {
       await desktop();
       await page.evaluate(() =>
@@ -219,9 +257,11 @@ const screens = path.join(folder, '121-release-');
     await el('[data-career="warden"]').click();
     await el('[data-career="marshal"]').click();
     await snap('marshal');
-    await mobile();
-    await snap('marshal-mobile', true);
-    await desktop();
+    if (!desktopOnly) {
+      await mobile();
+      await snap('marshal-mobile', true);
+      await desktop();
+    }
     await el('.exp-dossier footer .button').click();
     await el('.story-skip').click();
     await el('.party-member:enabled').first().waitFor({ timeout: 40000 });
@@ -258,9 +298,11 @@ const screens = path.join(folder, '121-release-');
     assert.match(await el('.company-card').innerText(), /本轮位移至少三格/);
     await el('.company-card .growth-preview summary').click();
     await snap('ganning-growth', true);
-    await mobile();
-    await snap('ganning-mobile', true);
-    await desktop();
+    if (!desktopOnly) {
+      await mobile();
+      await snap('ganning-mobile', true);
+      await desktop();
+    }
     await newcomers.selectOption({ label: '全部' });
     assert.equal(await el('.company-list button').count(), 51);
     await el('.support-link').click();
@@ -268,9 +310,11 @@ const screens = path.join(folder, '121-release-');
     await el('.vow-follow').click();
     for (let i = 0; i < 3; i++) await el('.support-next').click();
     await snap('beacon-reply');
-    await mobile();
-    await snap('beacon-reply-mobile');
-    await desktop();
+    if (!desktopOnly) {
+      await mobile();
+      await snap('beacon-reply-mobile');
+      await desktop();
+    }
     await el('.vow-follow-choice').first().click();
     await el('.vow-details').waitFor();
     await page.reload();
@@ -281,9 +325,11 @@ const screens = path.join(folder, '121-release-');
     await page.keyboard.press('Escape');
     assert.match(await el('.objective-strip').innerText(), /分守两端/);
     await snap('beacon-flat');
-    await mobile();
-    await snap('beacon-mobile');
-    await desktop();
+    if (!desktopOnly) {
+      await mobile();
+      await snap('beacon-mobile');
+      await desktop();
+    }
     await page.evaluate(() => {
       let k = 'worlds-oath.preferences.v1';
       localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k)), flat: false }));
@@ -359,6 +405,19 @@ const screens = path.join(folder, '121-release-');
     await button('查看战报').click();
     assert.match(await el('.report-paper').innerText(), /小艇获救/);
     await snap('beacon-report');
+    if (!desktopOnly) await mobile();
+    if (!desktopOnly) await snap('beacon-report-mobile', true);
+    const portraitsInFrame = await el('.report-ledger .growth-likeness').evaluateAll((frames) =>
+      frames.length === 6 && frames.every((frame) => {
+        const face = frame.querySelector('.sprite-art');
+        const box = frame.getBoundingClientRect(), art = face.getBoundingClientRect();
+        return getComputedStyle(face).backgroundImage !== 'none' &&
+          art.left <= box.left + 1 && art.right >= box.right - 1 &&
+          art.top <= box.top + 1 && art.bottom >= box.bottom - 1;
+      }),
+    );
+    assert.ok(portraitsInFrame, 'report must display every deployed portrait');
+    await desktop();
     await button('翻开归航簿').click();
     await el('.dialogue-next').click();
     await snap('beacon-last');

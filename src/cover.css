@@ -1,0 +1,270 @@
+/* The artwork is authored at 1672 × 941. Keep the crest and menu inside the shaded arcade. */
+.frontispiece.title-screen {
+  --hem: clamp(7px, 1.25vmin, 17px);
+  --gilt: #f5cf81;
+  --scale: min(1vw, 1.78svh);
+  display: grid;
+  place-items: center start;
+  position: relative;
+  height: 100svh;
+  min-height: 360px;
+  width: 100%;
+  padding: 0;
+  isolation: isolate;
+  overflow: hidden;
+  color: #fff3d7;
+  background: #171936;
+  font-family: var(--serif);
+}
+.frontispiece::before, .frontispiece::after { content: none }
+.cover-art, .cover-frame, .cover-breeze { position: absolute; inset: 0; pointer-events: none; }
+.cover-art {
+  z-index: -2;
+  background: url('/assets/folio/cover.webp') center 8% / cover no-repeat;
+}
+.cover-frame {
+  inset: var(--hem);
+  border: 1px solid transparent;
+  border-image: linear-gradient(145deg, #ffdda1, #efbc6605 24%, #fff1b9 49%, #efbc6605 77%, #ffdc91) 1;
+  filter: drop-shadow(0 1px 1px #24194285);
+}
+.cover-frame i {
+  position: absolute;
+  width: min(12vw, 14svh);
+  aspect-ratio: 1;
+  background: url('/assets/folio/corner.svg') center / contain no-repeat;
+}
+.cover-frame i:nth-child(1) { top: -2px; left: -2px }
+.cover-frame i:nth-child(2) { top: -2px; right: -2px; transform: scaleX(-1) }
+.cover-frame i:nth-child(3) { bottom: -2px; right: -2px; transform: rotate(180deg) }
+.cover-frame i:nth-child(4) { bottom: -2px; left: -2px; transform: scaleY(-1) }
+.cover-frame::after, .cover-frame::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  width: 12px;
+  height: 12px;
+  border: 1px solid #ffe1a9;
+  box-shadow: inset 0 0 0 2px #a9764e;
+  transform: translateX(-50%) rotate(45deg);
+}
+.cover-frame::before { top: -7px }
+.cover-frame::after { bottom: -7px }
+.cover-column {
+  width: calc(var(--scale) * 31);
+  text-align: center;
+  margin-left: max(4.6vw, 20vw - var(--scale) * 15.5);
+  margin-bottom: 10svh;
+  animation: cover-arrive .65s ease-out;
+}
+.cover-column h1 { margin: 0; line-height: 0; filter: drop-shadow(0 3px 7px #100b29b8) }
+.cover-column h1 img { width: 100%; height: auto; }
+.cover-column h2 {
+  display: flex;
+  align-items: center;
+  margin: .15em 8% 0;
+  gap: .65em;
+  font-size: max(15px, var(--scale) * 1.9);
+  line-height: 1.45;
+  letter-spacing: .62em;
+  font-weight: 600;
+  text-shadow: 0 2px 4px #100d29;
+}
+.cover-column h2::before, .cover-column h2::after {
+  content: '';
+  height: .36em;
+  flex: 1;
+  background: linear-gradient(90deg, transparent, var(--gilt));
+  clip-path: polygon(0 46%, 74% 40%, 79% 18%, 84% 50%, 91% 50%, 96% 0, 100% 50%, 96% 100%, 91% 50%, 84% 50%, 79% 82%, 74% 60%, 0 54%);
+}
+.cover-column h2::after { transform: scaleX(-1); margin-left: -.62em }
+.cover-commands {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: min(6.8svh, 4vw);
+}
+.cover-commands button {
+  display: grid;
+  place-items: center;
+  position: relative;
+  isolation: isolate;
+  background: transparent;
+  border: none;
+  padding: 0;
+  height: max(44px, var(--scale) * 5.6);
+  width: 81%;
+  font-weight: 600;
+  letter-spacing: .22em;
+  text-indent: .22em;
+  line-height: 1.3;
+  font-size: max(18px, var(--scale) * 1.98);
+  text-shadow: 0 2px 4px #120925, 0 0 12px #171335;
+  transition: color .16s;
+}
+.cover-commands button i {
+  position: absolute;
+  bottom: 0;
+  height: .43em;
+  width: 61%;
+  transform: translateY(50%);
+  background: linear-gradient(to right, transparent, #ffe1a8 45% 55%, transparent);
+  clip-path: polygon(0 45%, 43% 43%, 45% 50%, 47% 50%, 48.6% 27%, 50% 0, 51.4% 27%, 53% 50%, 55% 50%, 57% 43%, 100% 45%, 100% 55%, 57% 57%, 55% 50%, 53% 50%, 51.4% 73%, 50% 100%, 48.6% 73%, 47% 50%, 45% 50%, 43% 57%, 0 55%);
+}
+.cover-commands button:has(+.selected) i, .cover-commands .selected i { opacity: 0 }
+.cover-commands button::before, .cover-commands button::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  opacity: 0;
+  inset: 14% 0;
+  transform: translateX(-5%);
+  transition: opacity .17s, transform .23s;
+  clip-path: polygon(9% 0, 100% 0, 89% 100%, 0 100%);
+  background: linear-gradient(130deg, #92623e, #ffe7a5 10%, #d6ab65 45%, #fff1c9 86%, #ba7940);
+}
+.cover-commands button::after {
+  inset: calc(14% + 2px) 4px;
+  background: linear-gradient(122deg, #777bbc 7%, #4a57aa 12%, #292957 36%, #383d88 76%, #626ad0 88%, #45416d 92%),
+    url('/assets/folio/paper.webp') center / 500px;
+  background-blend-mode: multiply;
+  box-shadow: inset 0 0 0 1px #ffefce6e;
+}
+.cover-commands .selected::before, .cover-commands .selected::after { opacity: 1; transform: none }
+.cover-commands .selected { color: #fff6df; filter: drop-shadow(0 3px 6px #09092585) }
+.cover-commands button span { transition: transform .21s; }
+.cover-commands .selected span { transform: scale(1.1) }
+.cover-commands .selected i {
+  opacity: 1;
+  top: 50%;
+  left: -11%;
+  height: 52%;
+  width: 18%;
+  transform: translateY(-50%);
+  background: url('/assets/folio/pointer.svg') center / contain no-repeat;
+  clip-path: none;
+  animation: beckon 1.8s ease-in-out infinite;
+}
+.cover-column[data-resume="true"] { margin-bottom: 3svh; }
+.cover-column[data-resume="true"] .cover-commands { margin-top: 2.4svh }
+.cover-column[data-resume="true"] .cover-commands button { height: max(42px, var(--scale) * 4.7) }
+.frontispiece .resume-summary {
+  margin: 1.6svh auto 0;
+  display: grid;
+  gap: 3px;
+  justify-items: center;
+  justify-content: center;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+  color: #efe1c6;
+  background: linear-gradient(90deg, transparent, #141833da 20% 80%, transparent);
+  border: 0;
+  padding: 6px 0;
+  font-size: clamp(12px, 1.05vw, 18px);
+  line-height: 1.5;
+  text-shadow: 0 1px 3px #100925;
+}
+.frontispiece .resume-summary b { color: #ffebbb; font-weight: 600 }
+.cover-settings {
+  position: absolute;
+  bottom: max(19px, 4.8svh);
+  right: max(18px, 3vw);
+  border: 0;
+  padding: .45em;
+  display: flex;
+  align-items: center;
+  gap: .4em;
+  font-size: clamp(16px, 1.65vw, 31px);
+  font-weight: 600;
+  letter-spacing: .09em;
+  background: none;
+  color: #ffedc3;
+  filter: drop-shadow(0 2px 3px #161332);
+}
+.cover-settings svg { width: 1.08em; height: 1.08em; transition: transform .35s; }
+.cover-settings:hover svg { transform: rotate(45deg) }
+.cover-breeze { z-index: -1; }
+.cover-breeze i {
+  position: absolute;
+  width: clamp(8px, 1.1vw, 24px);
+  height: clamp(5px, .6vw, 14px);
+  border-radius: 100% 12% 100% 20%;
+  background: linear-gradient(153deg, #fffdf7, #fff0dd 50%, #efaebe);
+  opacity: 0;
+  animation: scatter 14s linear infinite;
+}
+.cover-breeze i:nth-child(1) { left: 12%; animation-delay: -5s }
+.cover-breeze i:nth-child(2) { left: 36%; animation-delay: -9s; width: 11px }
+.cover-breeze i:nth-child(3) { left: 50%; animation-delay: -12s; animation-duration: 18s }
+.cover-breeze i:nth-child(4) { left: 57%; animation-delay: -3s }
+.cover-breeze i:nth-child(5) { left: 88%; animation-delay: -2s; animation-duration: 12s }
+.cover-breeze i:nth-child(6) { left: 99%; animation-delay: -8s }
+@keyframes scatter {
+  0% { transform: translate(0,-2vh) rotate(60deg) }
+  15%, 75% { opacity: .87 }
+  45% { transform: translate(-10vw,44vh) rotateX(160deg) rotate(190deg) }
+  100% { transform: translate(-22vw,95vh) rotateX(390deg) rotate(380deg) }
+}
+@keyframes cover-arrive { from { opacity: 0; transform: translateY(9px) } }
+@keyframes beckon { 50% { transform: translate(9%, -50%) } }
+.reduced-motion .cover-breeze, .reduced-motion .cover-commands i { animation: none }
+.reduced-motion .cover-breeze { display: none }
+@media (prefers-reduced-motion: reduce) {
+  .cover-breeze { display: none }
+  .cover-commands .selected i { animation: none }
+}
+
+@media (min-aspect-ratio: 2/1) {
+  .cover-column { margin-left: max(8vw, 20vw - var(--scale) * 15.5); }
+  .cover-art { background-position: center 6% }
+}
+@media (max-aspect-ratio: 8/5) {
+  .frontispiece.title-screen { --scale: 1.14vw }
+  .cover-art {
+    background-image: linear-gradient(90deg, #1d2040d9 0%, #222249e8 27%, transparent 51%), url('/assets/folio/cover.webp');
+    background-position: 63% 12%;
+  }
+  .cover-column { margin-left: 5vw; margin-bottom: 2svh }
+}
+@media (max-aspect-ratio: 6/5) {
+  .frontispiece.title-screen { --scale: 1.33vw }
+  .cover-column { margin-left: 4vw }
+  .cover-art { background-position: 71% 14%; background-image: linear-gradient(90deg,#171934eb 0%,#21234bdd 30%,transparent 59%),url('/assets/folio/cover.webp') }
+}
+@media (max-aspect-ratio: 9/10) {
+  .frontispiece.title-screen {
+    --scale: min(2.35vw, 1.16svh);
+    min-height: 560px;
+    place-items: end center;
+  }
+  .cover-art {
+    background-image: linear-gradient(0deg, #171931 0%, #222343 30%, #1c2046d4 39%, #221f4100 60%), url('/assets/folio/cover.webp');
+    background-size: cover, auto 70%;
+    background-position: center, 84% top;
+  }
+  .cover-column, .cover-column[data-resume="true"] { margin: 0 0 6svh; }
+  .cover-column[data-resume="true"] { margin-bottom: 3svh }
+  .cover-column h2 { font-size: clamp(14px, 2.2svh, 22px) }
+  .cover-commands, .cover-column[data-resume="true"] .cover-commands { margin-top: 2.5svh }
+  .cover-commands button { width: 92%; height: max(49px,6.7svh); font-size: clamp(19px, 2.65svh, 28px) }
+  .cover-column[data-resume="true"] .cover-commands button { height: max(43px,5.8svh) }
+  .cover-column[data-resume="true"] h1 { width: 85%; margin-inline: auto }
+  .cover-settings { right: auto; left: 18px; top: 22px; bottom: auto; background: #181938b3; padding: 9px 14px; font-size: 14px }
+}
+@media (max-height: 615px) and (max-aspect-ratio: 9/10) {
+  .cover-column[data-resume="true"] h1 { width: 70% }
+  .cover-column[data-resume="true"] .cover-commands { margin-top: 6px }
+  .cover-column[data-resume="true"] .cover-commands button { height: 38px }
+  .frontispiece .resume-summary { margin-top: 0 }
+}
+@media (max-height: 535px) and (min-aspect-ratio: 9/10) {
+  .cover-column, .cover-column[data-resume="true"] { margin-bottom: 0; width: min(38vw, 65svh) }
+  .cover-commands { margin-top: 3.5svh }
+  .cover-column h2 { white-space: nowrap; letter-spacing: .35em; gap: .2em; margin-inline: 3% }
+  .cover-commands button { letter-spacing: .1em }
+  .cover-column[data-resume="true"] .cover-commands button { height: max(34px, 9.5svh); font-size: 16px }
+  .cover-column[data-resume="true"] h1 { width: 72%; margin: auto }
+  .cover-column h2 { font-size: 14px }
+  .frontispiece .resume-summary { margin-top: 1svh; padding: 0; gap: 0 }
+  .cover-commands button { width: 95%; height: max(40px, 11svh); font-size: 17px }
+}

@@ -5,11 +5,13 @@ let musicGain: GainNode | null = null;
 let chordIndex = 0;
 function audioContext() { context ??= new AudioContext(); void context.resume(); return context; }
 export function setSound(enabled: boolean) { soundEnabled = enabled; }
-export function sound(kind: 'select' | 'move' | 'attack' | 'heal' | 'win' | 'blade' | 'spear' | 'bow' | 'spell' | 'fire' | 'shield' | 'device' | 'miss' | 'phase') {
+export function sound(kind: 'select' | 'move' | 'attack' | 'heal' | 'win' | 'blade' | 'spear' | 'bow' | 'spell' | 'fire' | 'shield' | 'device' | 'miss' | 'swing' | 'channel' | 'phase') {
   if (!soundEnabled) return;
   try {
     const ctx = audioContext();
     const designs: Partial<Record<typeof kind, { frequencies: number[]; wave: OscillatorType; duration: number }>> = {
+      swing: { frequencies: [260, 440], wave: 'triangle', duration: .056 },
+      channel: { frequencies: [440, 659, 880], wave: 'sine', duration: .14 },
       blade: { frequencies: [900, 430, 160], wave: 'triangle', duration: .13 }, spear: { frequencies: [480, 220], wave: 'sawtooth', duration: .12 }, bow: { frequencies: [1150, 780, 240], wave: 'triangle', duration: .10 },
       spell: { frequencies: [330, 660, 990], wave: 'sine', duration: .24 }, fire: { frequencies: [170, 270, 90], wave: 'sawtooth', duration: .20 }, shield: { frequencies: [523, 784, 1047], wave: 'sine', duration: .24 },
       device: { frequencies: [740, 554, 370], wave: 'square', duration: .12 }, miss: { frequencies: [650, 950], wave: 'sine', duration: .07 }, phase: { frequencies: [294, 440], wave: 'triangle', duration: .23 },

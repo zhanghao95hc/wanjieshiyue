@@ -10,5 +10,10 @@ import './tactical-polish.css';
 import './spatial-battle.css';
 import './council.css';
 import './components/company.css';
+import './campus-folio.css';
+import './battle-heraldry.css';
 
+import './dialogue.css';
+import './folio.css';
+import './cover.css';
 createRoot(document.getElementById('root')!).render(<StrictMode><GameRecovery><App /></GameRecovery></StrictMode>);

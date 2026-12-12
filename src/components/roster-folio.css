@@ -1,0 +1,410 @@
+/* Shared by the academy, council, expedition and regroup panels. */
+.roster-folio,
+.roster-view {
+  --ink-folio: #26233c;
+  --navy-folio: #242643;
+  --gold-folio: #d5b171;
+  --trim-folio: #b49b71;
+  --ribbon-folio: linear-gradient(112deg, #262846, #505380);
+  --notch-folio: polygon(0 7px, 7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%);
+}
+.company-panel.roster-folio,
+.roster-folio .company-heading > span {
+  color: var(--ink-folio);
+}
+.roster-folio .company-heading > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: 650 13px var(--serif);
+}
+.roster-folio .company-heading > span svg {
+  color: #795828;
+}
+.roster-folio .company-heading :is(.pair-link, .support-link),
+.roster-folio .coach-button {
+  background: #fff9ed99;
+  color: #373958;
+  border-color: #bb9f70;
+  min-height: 34px;
+}
+.roster-folio .company-heading .support-link {
+  color: #fff4dc;
+  background: var(--ribbon-folio);
+  box-shadow:
+    inset 0 0 0 2px #37395c,
+    inset 0 0 0 3px #e6c3814d;
+}
+.roster-folio .support-link b {
+  background: #efd097;
+  color: #272744;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 87%, 0 100%);
+  padding: 3px 4px 4px;
+}
+.roster-folio .company-slots,
+.roster-folio .pair-grid {
+  gap: 5px;
+}
+.roster-folio :is(.company-slots, .pair-grid) button,
+.roster-view .roster-tabs button {
+  position: relative;
+  padding: 0;
+  background: linear-gradient(117deg, #b0acc1, #fdf2d9 68%, #d8b981);
+  border: 1px solid var(--trim-folio);
+  color: var(--ink-folio);
+  clip-path: var(--notch-folio);
+  flex-direction: column;
+  justify-content: end;
+  gap: 0;
+  font: 600 12px/1.45 var(--serif);
+}
+.roster-folio :is(.company-slots, .pair-grid) .portrait,
+.roster-view .roster-tabs .portrait {
+  margin: 0 auto;
+  width: min(100%, 54px);
+  height: 46px;
+}
+.roster-folio .portrait-face:not(.company-portrait) .sprite-art,
+.roster-view .roster-tabs .portrait-face:not(.company-portrait) .sprite-art {
+  width: 136%;
+  left: -18%;
+  top: -5%;
+}
+.roster-folio .company-slots .slot-name,
+.roster-folio .pair-grid button > span:last-of-type,
+.roster-view .roster-tabs button > span:last-child {
+  display: block;
+  width: 100%;
+  background: #fff9e9da;
+  padding: 1px 2px 2px;
+  border-top: 1px solid #b99d65;
+  letter-spacing: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.roster-folio .company-slots small {
+  top: 1px;
+  left: 0;
+  font: 600 10px/1.5 var(--serif);
+  padding: 0 5px 0 3px;
+  color: #ffedbc;
+  background: #242643;
+  clip-path: polygon(0 0, 100% 0, 85% 100%, 0 100%);
+}
+.roster-folio .company-slots button[aria-pressed='true']::after {
+  top: 1px;
+  right: 1px;
+  border-top-color: #fcd492;
+  border-right-color: #fcd492;
+}
+.roster-folio .company-filter {
+  border-color: #a88d5e8c;
+  gap: 6px;
+}
+.roster-folio .company-filter :is(.company-search, select) {
+  background: #fffaf0b0;
+  border-color: #baaf98;
+  color: #353452;
+}
+.roster-folio .company-search input {
+  color: #26233c;
+}
+.roster-folio .company-list {
+  scrollbar-color: #9d8353 transparent;
+}
+.roster-folio .company-list button {
+  color: #2e2d47;
+  border-color: #b6a37f96;
+  background: #fff8e88c;
+  padding: 0 4px 0 0;
+  gap: 7px;
+  min-height: 46px;
+}
+.roster-folio .company-list .portrait {
+  background: linear-gradient(120deg, #d5c4a1, #fff2d580);
+  clip-path: polygon(0 0, 100% 0, 90% 100%, 0 100%);
+  width: 44px;
+  height: 44px;
+}
+.roster-folio .company-list small {
+  color: #5b596c;
+}
+.roster-folio .company-list em {
+  color: #815228;
+  padding: 0;
+  font-weight: 600;
+}
+.company-panel.roster-folio button:not(.button):enabled:hover,
+.roster-view .roster-tabs button:hover {
+  background-color: #fff5d2;
+  border-color: #98703d;
+  box-shadow: inset 0 -2px #bf8b45;
+}
+.company-panel.roster-folio button[aria-pressed='true'],
+.company-panel.roster-folio .company-list button[aria-pressed='true'],
+.company-panel.roster-folio button:is([aria-pressed='true'], .support-link):enabled:hover,
+.roster-view .roster-tabs button.active {
+  color: #fff5de;
+  background: var(--ribbon-folio);
+  box-shadow: inset 0 -2px #dab16c;
+  border-color: #ac8248;
+}
+.roster-folio :is(.company-slots, .pair-grid) button[aria-pressed='true'] > span:last-of-type,
+.roster-view .roster-tabs button.active > span:last-child {
+  background: #252440;
+  color: #ffe4a9;
+}
+.roster-folio .company-list button[aria-pressed='true'] small {
+  color: #eeeafc;
+}
+.roster-folio .company-list button[aria-pressed='true'] em {
+  color: #ffda96;
+}
+.roster-folio .company-list button[aria-pressed='true'] .portrait {
+  background: #d8b57c;
+}
+.roster-folio .company-card {
+  border-top: 0;
+  padding-top: 0;
+  color: var(--ink-folio);
+}
+.roster-folio .company-card .candidate {
+  background: var(--ribbon-folio);
+  color: #fff7df;
+  overflow: hidden;
+  clip-path: var(--notch-folio);
+}
+.roster-folio .candidate > div {
+  min-width: 0;
+  padding: 7px 8px 7px 0;
+  font-family: var(--serif);
+}
+.roster-folio .company-card .candidate > .portrait {
+  width: 28%;
+  height: 82px;
+  background: radial-gradient(ellipse at 45% 35%, #fff1c3, #ae9978 45%, #45456a 90%);
+  border: 0;
+  border-right: 2px solid #d0ac71;
+  overflow: hidden;
+}
+.roster-folio .candidate > .portrait .sprite-art {
+  width: 100%;
+  height: 100%;
+  background-size: cover !important;
+  background-position: center top !important;
+  top: 0;
+  left: 0;
+}
+.roster-folio .company-card .candidate strong {
+  font: 650 20px/1.25 var(--serif);
+}
+.roster-folio .company-card .candidate small {
+  color: #f5d394;
+  font-family: var(--serif);
+}
+.roster-folio .company-card .candidate p {
+  font: 500 12px/1.6 var(--serif);
+}
+.roster-folio .company-card .compare-hint {
+  color: #575264;
+  font-size: 12px;
+}
+.roster-folio .compare-grid {
+  background: #fffbef78;
+  border-block: 1px solid #b3965f80;
+  padding: 3px 0;
+}
+.roster-folio .compare-grid dt {
+  color: #5e5260;
+  font: 600 12px/1.5 var(--serif);
+}
+.roster-folio .compare-grid dd {
+  font: 700 16px/1.45 var(--serif);
+}
+.roster-folio .compare-grid .down {
+  color: #9d352b;
+}
+.roster-folio .compare-grid .up {
+  color: #11634f;
+}
+.roster-folio .company-card .skill-copy {
+  color: #36344c;
+  text-wrap: pretty;
+}
+.roster-folio .company-card .skill-copy b {
+  color: #754717;
+}
+.roster-folio .company-card .button.primary {
+  min-height: 38px;
+  letter-spacing: 0.04em;
+  font-family: var(--serif);
+}
+.roster-folio .pair-grid button {
+  font-size: 14px;
+}
+.roster-folio .pair-grid .portrait {
+  width: 62px;
+  height: 58px;
+}
+.roster-folio .pair-grid svg {
+  background: #ffe0a1;
+  color: #242643;
+  top: 4px;
+  right: 5px;
+}
+.roster-folio .pair-summary {
+  background: #fffbef8c;
+  border-color: #b2945a;
+  text-align: center;
+}
+.roster-folio .pair-portraits {
+  display: flex;
+  align-items: end;
+  justify-content: space-evenly;
+  gap: 15%;
+  margin: -14px -14px 10px;
+  height: clamp(92px, 21cqi, 132px);
+  background:
+    url('/assets/folio/crest.svg') center / auto 52% no-repeat,
+    var(--ribbon-folio);
+  border-bottom: 2px solid var(--gold-folio);
+}
+.roster-folio .pair-portraits .portrait {
+  width: 42%;
+}
+.roster-folio .pair-portraits .sprite-art {
+  background-size: auto 97% !important;
+}
+.roster-folio .rank-track span {
+  background: #e4dacb;
+  color: #655356;
+  clip-path: polygon(0 0, 93% 0, 100% 50%, 93% 100%, 0 100%, 7% 50%);
+}
+.roster-folio .rank-track span.earned {
+  background: var(--ribbon-folio);
+  color: #ffe6b4;
+}
+.roster-folio .pair-actions {
+  margin-block: 10px;
+}
+@container (min-width:495px) {
+  .roster-folio .company-card {
+    column-gap: 0;
+    grid-template-columns: 23% minmax(0, 1fr);
+  }
+  .roster-folio .company-card .candidate > .portrait {
+    width: 100%;
+    height: auto;
+    min-height: 98px;
+    max-height: none;
+    border-left: 1px solid #c8a775;
+  }
+  .roster-folio .candidate > div {
+    padding: 5px 10px 6px;
+    background: var(--ribbon-folio);
+    gap: 0 10px;
+    clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
+  }
+  .roster-folio .company-card .candidate p {
+    margin: 0;
+  }
+  .roster-folio .company-card .compare-hint {
+    margin: 4px 8px;
+  }
+  .roster-folio .company-card .compare-grid {
+    margin: 0;
+    align-items: center;
+  }
+}
+@container (max-width:365px) {
+  .roster-folio .company-slots {
+    gap: 3px;
+  }
+  .roster-folio .company-slots button {
+    font-size: 11px;
+  }
+  .roster-folio .company-slots .portrait {
+    height: 40px;
+  }
+  .roster-folio .company-list .portrait {
+    width: 34px;
+    height: 40px;
+  }
+  .roster-folio .company-list button {
+    gap: 3px;
+    padding-right: 2px;
+  }
+  .roster-folio .company-list em {
+    white-space: normal;
+    flex: 0 0 1em;
+  }
+  .roster-folio .company-filter {
+    grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, auto);
+    gap: 3px;
+  }
+  .roster-folio .compare-grid dd {
+    font-size: 14px;
+  }
+  .roster-folio .compare-grid em {
+    font-size: 11px;
+    margin-left: 2px;
+  }
+}
+@container (max-width: 280px) {
+  .roster-folio .company-search svg {
+    display: none;
+  }
+}
+.modal .roster-view > .roster-tabs {
+  grid-template-columns: repeat(auto-fill, minmax(68px, 1fr));
+  grid-auto-rows: 70px;
+  max-height: 147px;
+  gap: 7px;
+  scrollbar-width: thin;
+  scrollbar-color: #957945 transparent;
+}
+.roster-view .roster-details {
+  color: var(--ink-folio);
+}
+.roster-view .roster-details > .portrait {
+  background:
+    url('/assets/folio/crest.svg') center 20% / 80% auto no-repeat,
+    var(--ribbon-folio);
+  clip-path: var(--notch-folio);
+  box-shadow:
+    inset 0 0 0 3px var(--navy-folio),
+    inset 0 0 0 4px var(--gold-folio);
+}
+.roster-view .roster-details .sprite-art {
+  inset: 5px;
+  width: calc(100% - 10px);
+  height: calc(100% - 10px);
+  background-size: auto 100% !important;
+}
+.roster-view .roster-details :is(p, .growth-note) {
+  font-size: 13px;
+  line-height: 1.7;
+  color: #453f55;
+}
+.roster-view .roster-details h3,
+.roster-view .roster-details small {
+  color: #775226;
+}
+.roster-view .roster-details h2 {
+  font-family: var(--serif);
+  color: var(--navy-folio);
+}
+@media (max-width: 700px) {
+  .modal .roster-view > .roster-tabs {
+    grid-template-columns: repeat(auto-fill, minmax(57px, 1fr));
+    gap: 5px;
+    max-height: 145px;
+  }
+  .roster-view .roster-tabs button {
+    font-size: 11px;
+  }
+  .roster-view .roster-details .growth-note {
+    font-size: 12px;
+  }
+}

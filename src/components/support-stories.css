@@ -371,3 +371,265 @@
     transition: none;
   }
 }
+/* Chapters share the party's indigo ink and gilt edges. */
+.vow-index,
+.vow-chapter {
+  color: #26233c;
+}
+.vow-index > p {
+  margin-bottom: 16px;
+  color: #48445d;
+  padding-left: 12px;
+  border-left: 3px solid #ad8749;
+}
+.vow-index .vow-list button {
+  --pair-width: 37%;
+  gap: 12px;
+  padding: 0 12px 0 0;
+  min-height: 116px;
+  overflow: hidden;
+  color: #282942;
+  background:
+    linear-gradient(95deg, #e3d2ab55, #fff9edb5),
+    url('/assets/folio/paper.webp') center / cover;
+  border-color: #b89b69;
+  box-shadow:
+    inset 0 0 0 3px #fff8e4aa,
+    inset 0 0 0 4px #a17b433d;
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
+}
+.vow-index .vow-faces {
+  flex: 0 0 var(--pair-width);
+  min-width: 0;
+  position: relative;
+  align-self: stretch;
+  isolation: isolate;
+  background-position: center;
+  background-size: cover;
+  clip-path: polygon(0 0, 100% 0, 93% 100%, 0 100%);
+}
+.vow-index .vow-faces::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(25deg, #272744ed, #39365c60);
+}
+.vow-index .vow-faces .portrait {
+  position: absolute;
+  width: 59%;
+  left: -3%;
+  bottom: 0;
+  height: 100%;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  filter: drop-shadow(1px 1px 3px #1d163a88);
+}
+.vow-index .vow-faces .portrait + .portrait {
+  left: 41%;
+  height: 92%;
+}
+.vow-index .vow-faces .sprite-art {
+  background-size: auto 98% !important;
+}
+.vow-index .vow-list h3 {
+  font: 700 20px/1.5 var(--serif);
+  letter-spacing: 0.04em;
+}
+.vow-index .vow-list button > div:nth-child(2) {
+  padding-block: 10px;
+}
+.vow-index .vow-list button > svg {
+  color: #72502c;
+}
+.vow-index .vow-list button:disabled {
+  opacity: 1;
+  color: #5d5763;
+  background: #ded5c6;
+  filter: saturate(0.6);
+}
+.vow-index .vow-list button:disabled .vow-faces {
+  filter: grayscale(0.7);
+  opacity: 0.78;
+}
+.vow-index .vow-list button:enabled:is(:hover, :focus-visible) {
+  background: #333555;
+  border-color: #d5b171;
+  color: #fff9ee;
+  box-shadow:
+    inset 0 0 0 3px #333555,
+    inset 0 0 0 4px #c5a469;
+}
+.vow-index .vow-list button:enabled:is(:hover, :focus-visible) :is(small, b, svg) {
+  color: #ffdf9d;
+}
+.vow-index .vow-list small b,
+.vow-archive summary,
+.vow-ending h4 {
+  color: #48477a;
+}
+.vow-archive summary:hover,
+.vow-archive details[open] summary,
+.vow-ending {
+  background: #514c8112;
+}
+.vow-ending {
+  border-color: #53537b;
+}
+.vow-nav {
+  color: #4a4164;
+}
+.vow-place,
+.vow-progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.vow-progress {
+  gap: 6px;
+}
+.vow-progress i {
+  background: transparent;
+  border: 1px solid #a28250;
+  transform: rotate(45deg);
+  width: 6px;
+  height: 6px;
+}
+.vow-progress .read {
+  background: #565688;
+  border-color: #565688;
+}
+.vow-chapter .text-button {
+  color: #444670;
+  min-height: 36px;
+}
+.vow-chapter .vow-cast {
+  height: clamp(175px, 31svh, 302px);
+  border: 1px solid #a07a42;
+  box-shadow: inset 0 0 45px #19183680;
+}
+.vow-chapter .vow-cast > div {
+  filter: brightness(0.78) saturate(0.74);
+}
+.vow-chapter .vow-cast .speaking {
+  filter: none;
+}
+.vow-chapter .vow-cast .portrait {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: 100%;
+  filter: drop-shadow(0 5px 7px #17163080);
+}
+.vow-chapter .vow-cast .company-portrait .sprite-art {
+  background-size: auto 97% !important;
+}
+.vow-chapter .vow-cast strong {
+  border-block: 1px solid #bd9e64;
+  background: #242643ed;
+  color: #fff6dc;
+  padding: 5px 22px;
+  clip-path: polygon(0 0, 100% 0, 90% 100%, 10% 100%);
+}
+.vow-chapter .speaking strong {
+  background: #53558b;
+  box-shadow: inset 0 -2px #ebc580;
+}
+.vow-chapter .vow-quote {
+  background:
+    linear-gradient(92deg, #fffcf3cf, #f8eed381),
+    url('/assets/folio/paper.webp') center / cover;
+  border-color: #ae8f5f;
+  border-top: 3px solid #ae8f5f;
+}
+.vow-chapter .vow-quote b {
+  color: #51437a;
+  font: 650 16px var(--serif);
+}
+.vow-chapter .vow-quote p {
+  min-height: 3.5em;
+  line-height: 1.75;
+}
+.vow-chapter .vow-decide > div button {
+  color: #272744;
+  background: #fffaf0c9;
+  border-color: #b39861;
+  box-shadow: inset 3px 0 #55548a;
+  padding-left: 18px;
+}
+.vow-chapter .vow-decide > div small {
+  color: #585163;
+}
+.vow-chapter .vow-decide > div button:is(:hover, :focus-visible),
+.vow-chapter .vow-follow:hover {
+  background: #36385a;
+  color: #fff7de;
+  box-shadow: inset 3px 0 #d5b171;
+}
+.vow-chapter .vow-decide > div button:is(:hover, :focus-visible) small {
+  color: #f6d99c;
+}
+.vow-chapter .vow-context {
+  color: #62556a;
+}
+.vow-chapter .vow-details,
+.vow-chapter .vow-follow {
+  background: #524d8812;
+  border-color: #8a7d72;
+  color: #363451;
+}
+@media (max-width: 700px) {
+  .vow-index .vow-list button {
+    min-height: 94px;
+    gap: 8px;
+    padding-right: 8px;
+  }
+  .vow-index .vow-list h3 {
+    font-size: 16px;
+    margin: 2px 0;
+  }
+  .vow-index .vow-list button small {
+    font-size: 11px;
+  }
+  .vow-index .vow-list button span:not(.portrait, .sprite-art) {
+    font-size: 12px;
+  }
+  .vow-chapter .vow-cast {
+    height: clamp(135px, 47vw, 225px);
+  }
+  .vow-chapter .vow-cast strong {
+    padding-inline: 12px;
+  }
+  .vow-progress {
+    display: none;
+  }
+  .vow-nav {
+    flex-wrap: wrap;
+    gap: 2px;
+  }
+  .vow-controls {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 380px) {
+  .vow-index .vow-list button > svg {
+    display: none;
+  }
+  .vow-index .vow-list button {
+    --pair-width: 40%;
+  }
+  .vow-index .vow-faces .sprite-art {
+    background-size: auto 90% !important;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .vow-chapter .vow-quote p {
+    animation: folio-line 0.2s ease-out;
+  }
+  @keyframes folio-line {
+    from {
+      opacity: 0.25;
+      transform: translateY(3px);
+    }
+  }
+}

@@ -15,14 +15,19 @@ export function Council({ state, dispatch }: { state: Campaign; dispatch: (a: Ca
   const [hero, selectHero] = useState<HeroId>(state.taught[0] ?? 'lan');
   const [route, choose] = useState<FinalMission>('testimony');
   const record = state.bridgeRecord!, trained = state.taught.includes(hero);
-  return <main className="council-screen">
-    <header className="council-scene"><div><p>霜叶月 · 第二周</p><h1>庭前议事</h1><span>东岸的马车刚卸完药箱，学宫就收到了封仓令。<br/>钟响之前，导师要替这份账册找一个去处。</span></div></header>
+  return <main className="council-screen campus-folio">
+    <header className="council-scene">
+      <div className="folio-figure" aria-hidden="true">
+        <Portrait key={route} id={route === 'testimony' ? 'brun' : 'natasha'} variant="dialogue"/>
+      </div>
+      <div className="council-caption"><p className="folio-date">霜叶月 · 第二周</p><h1>庭前议事</h1><span>东岸的马车刚卸完药箱，学宫就收到了封仓令。<br/>钟响之前，导师要替这份账册找一个去处。</span></div>
+    </header>
     <section className="council-desk paper-panel">
       <nav className="camp-tabs" aria-label="第二周日程">{([['vote','议事',Flag],['company','编队',Shield],['class','研修',BookOpen],['bond','支援',Heart]] as const).map(([id,label,Icon]) => <button key={id} aria-pressed={tab === id} className={tab === id ? 'active' : ''} onClick={() => setTab(id)}><Icon size={17}/>{label}</button>)}</nav>
       {tab === 'company' && <CompanyPanel state={state} dispatch={dispatch}/>}
       {tab === 'vote' && <div className="council-page"><p className="desk-meta">诸界学宫 · 议事厅</p><h2>账册交给谁？</h2><p>两份请愿都需要混编队护送。你只能带队赶赴一处。</p>
         <div className="council-routes">{(Object.keys(ROUTES) as FinalMission[]).map(id => <button key={id} aria-pressed={route === id} onClick={() => choose(id)}>
-          <strong>{ROUTES[id].name}</strong><span>{ROUTES[id].speaker}</span><p>{ROUTES[id].pitch}</p><small>{ROUTES[id].objective}</small>
+          <strong>{ROUTES[id].name}</strong><span>{ROUTES[id].speaker}</span><p>{ROUTES[id].pitch}</p><small><Flag size={14}/>{ROUTES[id].objective}</small>
         </button>)}</div><p className="council-record"><ScrollText size={16}/>{route === 'testimony' ? record.rescued === 2 ? '两辆车都已返程。车夫给证人车加装了8点护盾。' : '仅一辆车返程。证人车缺少额外护板。' : record.device ? '已取得权限印记。信使的10点护盾已解除。' : '尚无权限印记。信使保有10点护盾。'}</p>
         <button className="button primary full" disabled={activeParty(state).length !== 6} onClick={() => dispatch({ type: 'CHOOSE_ROUTE', route })}>签署行动令 · {ROUTES[route].name}<ArrowRight size={17}/></button><p className="small-print">六位新伙伴已报到，可在编队页调整阵容。签署后结束本周研修与支援。可在顶部手动存档。</p>
       </div>}

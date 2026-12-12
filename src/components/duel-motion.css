@@ -1,0 +1,59 @@
+/* The progress clock drives the combat HUD too. No independent CSS animations
+   can finish behind the pause screen or outlive a skipped exchange. */
+.duel-overlay .duel-hp-track {position:relative;overflow:hidden}
+.duel-overlay .duel-hp-track i {transition:none}
+.duel-hp-track b {position:absolute;top:0;height:100%}
+.duel-overlay .duel-damage {
+  /* Wait until the scene projects the target. The first render has no anchor. */
+  visibility:hidden;
+  animation:none;
+  font-family:var(--serif);
+  font-variant-numeric:tabular-nums;
+  text-align:center;
+  line-height:1.14;
+  width:max-content;
+  transform-origin:50% 100%;
+  text-shadow:0 2px 0 #321922, 0 0 5px #471529, 0 2px 14px #521833;
+}
+.duel-damage.evaded {color:#e7f6ff;text-shadow:0 2px 0 #192e59,0 0 9px #212347}
+.duel-damage small {
+  margin:4px auto 0;
+  width:max-content;
+  padding:3px 9px 3px 13px;
+  color:#ffedbe;
+  background:#20203ce0;
+  border-block:1px solid #e7c78b;
+  font-size:14px;
+  white-space:nowrap;
+}
+.duel-damage small.shield-result:only-child {font-size:23px}
+.technique-banner {
+  position:absolute;
+  inset:11% auto auto 0;
+  display:flex;
+  align-items:center;
+  gap:1.1em;
+  width:clamp(280px,27vw,460px);
+  height:clamp(104px,14vh,180px);
+  padding:0 0 0 2.5%;
+  background:linear-gradient(116deg,#202140 0%,#434478ee 48%,#26264bcd 82%,#16162900 82%);
+  clip-path:polygon(0 0,100% 0,81% 100%,0 100%);
+  border-block:2px solid #f9dd9b;
+  box-shadow:inset 0 -4px #171533, inset 0 -5px #e8bd69, inset 0 4px #171533, inset 0 5px #e8bd69;
+  color:#ffefc8;
+  font-family:var(--serif);
+}
+.technique-banner.right {right:0;left:auto;flex-direction:row-reverse;clip-path:polygon(0 0,100% 0,100% 100%,19% 100%);padding:0 2.5% 0 0}
+.technique-banner.enemy {background:linear-gradient(115deg,#772d48ed,#311b31f5)}
+.technique-banner .portrait {height:96%;width:auto;aspect-ratio:.84;flex:none;align-self:end}
+.technique-banner .sprite-art {margin:0}
+.technique-banner div {max-width:43%}
+.technique-banner small {font-size:13px;letter-spacing:.24em;color:#ebc37c}
+.technique-banner strong {display:block;font-size:clamp(19px,1.7vw,30px);letter-spacing:.07em;line-height:1.3}
+@media (width < 1050px), (height < 670px), (prefers-reduced-motion:reduce) {
+  .technique-banner {display:none}
+}
+@media (width < 720px), (height < 740px) {
+  .duel-overlay .duel-damage {font-size:32px}
+  .duel-damage small {font-size:12px}
+}

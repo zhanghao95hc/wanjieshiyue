@@ -5,6 +5,8 @@ import type { RefObject } from 'react';
 import type { Battle, BattleAction, BattleIntent, Mode, Unit } from '../game/types';
 import { UnitCommands } from './UnitCommands';
 import { CombatPreview } from './CombatPreview';
+import { Portrait } from './Portrait';
+import { actorArt } from '../game/actor-art';
 
 interface Props {
   battle: Battle; unit: Unit; target?: Unit; mode: Mode;
@@ -74,7 +76,12 @@ export function ActionPopover({ battle, unit, target, mode, viewport, choose, di
 
   return createPortal(<div ref={panel} className={`action-popover ${target ? 'preview-popover' : ''}`} role="dialog" aria-modal="false" aria-label={`${unit.name}的行动`} data-actor={unit.id} data-placement={position?.placement}
     style={{ left: position?.x ?? 0, top: position?.y ?? 0, width: position?.width ?? preferredWidth, maxHeight: position?.maxHeight, visibility: position?.visible ? 'visible' : 'hidden' }}>
-    <div className="popover-heading"><strong>{unit.name}</strong><span>{target ? '确认行动' : unit.moved ? '移动后行动' : '选择行动'}</span><button className="icon-button" aria-label="收起行动菜单" onClick={dismiss}><X size={15} /></button></div>
+    <div className="popover-heading">
+      {!target && <Portrait id={actorArt(unit)} face className="command-face" />}
+      <strong>{unit.name}</strong>
+      <span>{target ? '确认行动' : unit.moved ? '移动后行动' : '选择行动'}</span>
+      <button className="icon-button" aria-label="收起行动菜单" onClick={dismiss}><X size={15} /></button>
+    </div>
     {target ? <CombatPreview battle={battle} unit={unit} target={target} mode={mode} locked={false} back={clearTarget} act={act} /> : <UnitCommands battle={battle} unit={unit} locked={false} choose={choose} act={act} />}
   </div>, document.body);
 }

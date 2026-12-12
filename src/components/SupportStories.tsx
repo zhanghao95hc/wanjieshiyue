@@ -21,6 +21,7 @@ const backdrop = [
   'expedition/beacon-camp',
 ];
 const joined = (state: Campaign, story: SupportStory) => story.pair.every((id) => !!state.roster[id]);
+const landscape = (chapter: number) => `url("/assets/${backdrop[chapter]}.webp")`;
 
 function Chapter({
   state,
@@ -59,17 +60,19 @@ function Chapter({
           <ArrowLeft size={14} />
           短篇目录
         </button>
-        <span>
+        <span className="vow-place">
+          <span aria-hidden="true" className="vow-progress">
+            {scene.lines.map((_, i) => (
+              <i key={i} className={decided || i <= index ? 'read' : ''} />
+            ))}
+          </span>
           {scene.place}　{decided ? (follow ? '已回信' : '已约定') : index + 1 + ' / ' + scene.lines.length}
         </span>
       </div>
       <div
         className="vow-cast"
         style={{
-          backgroundImage:
-            'linear-gradient(0deg,#182a3990,transparent 65%), url("/assets/' +
-            backdrop[scene.chapter] +
-            '.webp")',
+          backgroundImage: 'linear-gradient(0deg,#19172fbd,transparent 70%), ' + landscape(scene.chapter),
         }}
       >
         {story.pair.map((id, i) => (
@@ -87,7 +90,7 @@ function Chapter({
           </small>
         )}
         <b>{displayName(state, story.pair[who])}</b>
-        <p>{line}</p>
+        <p key={decided ? 'answer' : index}>{line}</p>
       </div>
       {!decided && (
         <>
@@ -260,9 +263,9 @@ function Collection({ state, dispatch, onDeploy, close }: Props & { close: () =>
               const progress = state.storyProgress?.['support-' + item.id] ?? 0;
               return (
                 <button key={item.id} disabled={!ready} onClick={() => setStory(item)}>
-                  <div className="vow-faces">
+                  <div className="vow-faces" style={{ backgroundImage: landscape(item.chapter) }}>
                     {item.pair.map((id) => (
-                      <Portrait id={id} face key={id} />
+                      <Portrait id={id} variant="dialogue" key={id} />
                     ))}
                   </div>
                   <div>

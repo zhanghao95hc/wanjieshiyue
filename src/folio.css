@@ -1,0 +1,214 @@
+/* Shared shell, layered above legacy layouts but below roster and battle surfaces. */
+:root {
+  --indigo: #242643;
+  --iris: #54558b;
+  --vellum: #f7eed8;
+  --quill: #26233c;
+  --brass: #d5b171;
+  --paper-grain: linear-gradient(105deg,#fff7e56e,#fff7e527), url('/assets/folio/paper.webp') center / 610px;
+  --banner: linear-gradient(110deg,#1b1e3b,#333359 46%,#242440);
+  --bar-height: 72px;
+}
+.game-app { background: #16172c; }
+.game-header {
+  background: var(--banner);
+  border-bottom: 1px solid #debd82;
+  box-shadow: inset 0 -3px 0 #20203a,inset 0 -4px 0 #b69d6557,0 4px 9px #130f2426;
+}
+.wordmark { color: #fff2d8; text-shadow: 0 2px 3px #0d102c; }
+.wordmark img { transition: transform .5s }
+.wordmark:hover img { transform: rotate(45deg) }
+.chapter-label { color: #f2d6a6; }
+.game-header nav button { position: relative; border: 0; color: #f2e7d3; isolation: isolate; }
+.game-header nav button.active { background: none; color: #fff1cb; box-shadow: none; font-weight: 600 }
+.game-header nav button::before {
+  content: ''; position: absolute; inset: 4px 0; transform: skewX(-12deg); z-index: -1;
+  border-inline: 1px solid #dfc38a42;
+}
+.game-header nav button:hover::before { background-color: #edd7aa16 }
+.game-header nav button.active::before {
+  background: linear-gradient(#393765,#6266a4);
+  box-shadow: inset 0 -3px 0 #ebcd8f, inset 0 3px 0 #dcbf8577;
+}
+.game-header nav button.active::after {
+  content: ''; position: absolute; bottom: 2px; left: 40%; height: 8px; width: 8px;
+  background: #ffe8aa; border: 1px solid #ac8050; transform: rotate(45deg);
+}
+.header-tool { color: #f7e2b5; border-color: transparent; font-family: var(--serif); font-size: 14px }
+.header-tool:hover, .mobile-menu:hover { color: #fff8e6; background: #eac07914; }
+.modal-backdrop { background: #0d0d29a1; backdrop-filter: blur(5px) }
+.modal.paper-panel, .report-paper {
+  background: var(--paper-grain);
+  color: var(--quill);
+  border: 1px solid var(--brass);
+  box-shadow: 0 0 0 3px var(--indigo),0 0 0 4px #debd82a8,0 15px 70px #08051b94, inset 0 0 0 5px #fff8ec99, inset 0 0 0 6px #b8965782;
+  border-radius: 0;
+}
+.modal-heading {
+  background: var(--banner);
+  color: #fff1d7;
+  border-bottom: 3px double #e6c789;
+  padding-block: 13px;
+}
+.modal-heading h2 {
+  display: flex; gap: .52em; align-items: center;
+  font-weight: 600; letter-spacing: .12em;
+}
+.modal-heading h2::before {
+  content: ''; width: 1.36em; height: 1.36em; flex: none;
+  background: url('/assets/folio/crest.svg') center/contain no-repeat;
+}
+.modal-heading .icon-button { color: #f2dfb5 }
+.modal-heading .icon-button:hover { color: white; background-color: #fff4d11c }
+.modal-content { scroll-padding: 16px; scrollbar-color: #ac8f64 #f5ead0 }
+.modal .button, .report-paper .button { border-color: #ab9162; color: var(--quill); border-radius: 0; font-family: var(--serif) }
+.modal .button:not(:disabled):hover, .modal .import-button:focus-within {
+  background-color: #e5d4ab88; border-color: #83633a;
+}
+.modal .button.primary, .report-paper .button.primary, .complete-panel .button.primary, .outcome-panel .button.primary {
+  background: linear-gradient(115deg, #303255, #424271 80%, #53548a);
+  color: #fff4db;
+  border: 1px solid #383453;
+  box-shadow: inset 0 0 0 2px #2e3050, inset 0 0 0 3px #dbc18b;
+}
+.modal .button.primary:hover:not(:disabled), .report-paper .button.primary:hover, .complete-panel .button.primary:hover {
+  background: linear-gradient(110deg,#434577,#6465a1); color: #fff;
+}
+.game-app .modal :focus-visible { outline-color: #6269ab }
+.game-app .modal-heading :focus-visible { outline-color: #ffe0a2 }
+.settings-list>div { padding-block: 14px; border-color: #af90664d }
+.settings-list>div>span, .save-panel>p, .journal-list p, .help-grid p, .rewind-panel>p, .confirm-content>p {
+  color: #443e50; font-size: 14px; line-height: 1.85;
+}
+.settings-list>div>span svg, .save-panel svg, .confirm-content>svg { color: #686394 }
+.save-panel .primary svg { color: #ffebba }
+.toggle { background: #ada49c; border-color: #8f8479 }
+.toggle.on { background: var(--iris); border-color: #353657 }
+.toggle.on i { background: #ffebbc }
+.modal .small-print { color: #695d55; font-size: 13px }
+.journal-list article>span, .help-grid h3, .report-stats strong { color: var(--iris) }
+.journal-list article { border-color: #b298665c; }
+.help-grid h3 { font-weight: 700; border-bottom: 1px solid #b5965d; padding-bottom: .46em }
+.report-screen .report-paper { background-color: var(--vellum) }
+.report-paper > p:not(.report-location), .report-stats small, .report-location { color: #5e5262 }
+.report-paper h1 { font-weight: 700; letter-spacing: .1em }
+.report-seal { color: #f5d39a; background: var(--banner); outline: 1px solid #957652; outline-offset: 3px }
+.complete-symbol, .outcome-emblem { display:block; background:url('/assets/folio/crest.svg') center/contain no-repeat; color: transparent; height: 68px; }
+.toast { background: var(--banner); border: 1px solid var(--brass); color: #fff4d9 }
+.enrolment {
+  font-family: var(--serif);
+  font-size: 16px;
+  font-weight: 600;
+}
+.enrol-vow {
+  font-size: clamp(15px,1.25vw,19px);
+  line-height: 1.9;
+  text-align: center;
+  color: #4c4564;
+  margin: 0 auto 18px;
+  padding: 10px 0 19px;
+  border-bottom: 3px double #be9967aa;
+  text-wrap: balance;
+}
+.sign-line, .sign-line span { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.sign-line span { width: 63%; color: #987543; border-bottom: 1px solid #b59a65; background: #fffdf675; padding-left: 10px }
+.sign-line input { background: transparent; padding: 9px; border: none; font-size: 18px; color: #29294e; min-width: 0; width: 100%; text-align: center }
+.enrolment fieldset { padding: 0; border: none; margin: 22px 0 0; min-width: 0; }
+.enrolment legend { float: left; padding: 9px 0 }
+.enrolment fieldset div { margin-left: 37%; display: flex; gap: 5px; }
+.enrolment fieldset button { flex: 1; padding: 9px 5px; background: #ffffff48; color: #564952; border: 1px solid #bb9e6b; }
+.enrolment fieldset button[aria-pressed=true] {
+  background: linear-gradient(115deg, #404371,#595b92); color: #fff4da;
+  box-shadow: inset 0 0 0 2px #363759, inset 0 0 0 3px #dec185;
+}
+.enrolment fieldset button[aria-pressed=true]::before { content: '◆'; color: #f5d68f; font-size: .75em; margin-right: .5em; }
+.enrolment fieldset p, .replace-warning { font: 14px/1.75 "Microsoft YaHei",sans-serif; color: #59505e; margin: 14px 0; }
+.replace-warning { color: #982f39; border-left: 3px solid; padding-left: .8em; margin-top: 0 }
+.enrolment footer { display: flex; justify-content: flex-end; gap: 12px; padding-top: 18px; border-top: 1px solid #b99c69aa }
+.enrolment footer .primary { min-width: 43% }
+@media (max-width:1000px) { :root { --bar-height: 66px } }
+@media (max-width:700px) {
+  :root { --bar-height: 60px }
+  body { min-width: 320px }
+  .wordmark img { width: 27px; height: 27px }
+  .game-header nav button { padding-inline: 8px; }
+  .game-header .header-tools { gap: 0 }
+  .header-tool { min-height: 40px; justify-content: center }
+  .modal-heading h2 { font-size: 18px }
+  .enrolment { font-size: 15px }
+  .enrol-vow { letter-spacing: 0; }
+  .enrolment footer .button { padding-inline: 14px }
+  .enrolment fieldset p, .replace-warning { font-size: 13px }
+  .settings-list>div>span, .save-panel>p, .journal-list p, .help-grid p { font-size: 13px }
+}
+@media(max-width:380px) {
+  .wordmark { font-size: 17px }
+  .game-header { gap: 3px; padding-inline: 6px }
+  .game-header nav button { padding-inline: 6px }
+  .header-tool { padding-inline: 5px }
+  .modal-content { padding-inline: 16px }
+  .sign-line span { width: 65% }
+  .enrolment fieldset div { margin-left: 35% }
+  .enrolment fieldset button { padding-inline: 2px }
+}
+
+/* The return dispatch stays in the chapter that produced it. */
+.report-screen[data-mission=training] { background-image: url('/assets/folio/cloister.webp') }
+.report-screen:is([data-mission=testimony],[data-mission=warrant]) { background-image: url('/assets/council.webp') }
+.report-screen:is([data-mission=foundry],[data-mission=kiln]) { background-image: url('/assets/expedition/dispatch.webp') }
+.report-screen[data-mission=beacon] { background-image: url('/assets/expedition/beacon-dawn.webp') }
+.report-screen .report-paper { padding: 6px; overflow: hidden }
+.report-deed {
+  padding: 24px;
+  color: #fff1d7;
+  background: radial-gradient(ellipse at top,#54548185,transparent 85%), var(--banner);
+  border: 1px solid #bfa975;
+  box-shadow: inset 0 0 0 4px #292b47, inset 0 0 0 5px #bd985d66;
+}
+.report-deed .report-location { color: #f1d8a4; font: 600 13px var(--serif); margin: 11px auto 8px }
+.report-deed h1 { font-size: clamp(22px,2vw,30px); line-height: 1.5; margin-bottom: 12px }
+.report-deed > p:not(.report-location) { font: 500 15px/1.85 var(--serif); color: #f3e9dd; margin: 0; text-wrap: balance }
+.report-deed .report-stats { padding-block: 11px; margin: 16px auto }
+.report-deed .report-stats strong { color: #ffdc9e; font-size: 28px; }
+.report-deed .report-stats small { font-size: 12px; letter-spacing: normal; color: #f1e6d7 }
+.report-deed .report-stats em { color: #debd8a }
+.report-deed .report-details { margin: 0 }
+.report-deed .report-details p { color: #f5eee0; font-size: 13px }
+.report-deed .report-details svg { color: #e3c789 }
+.report-deed .report-details .unfinished { color: #e3bcbb }
+.report-deed .report-details .vow-echo { color: #f4dbaa; background: #22203866; padding: 6px 10px }
+.report-ledger { padding: 14px 20px; margin: 0 }
+.report-ledger h2 { margin: 0 0 10px; text-align: left; font-size: 18px; letter-spacing: .09em }
+.report-ledger h2 svg { color: #ae8845; margin-right: 8px; vertical-align: middle }
+.report-screen .report-ledger .growth-result.growth-record {
+  position: relative; padding: 9px 0 9px 57px; min-height: 61px; align-content: center;
+  border-top: 1px solid #b296654a; overflow-wrap: anywhere;
+}
+.growth-record .growth-likeness {
+  position: absolute; top: 50%; left: 0; width: 46px; height: 47px; transform: translateY(-50%);
+  background: #e6dabc; clip-path: polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px);
+}
+.growth-record .growth-likeness:not(.company-portrait) .sprite-art { width: 142%; left: -21%; top: -5%; }
+.report-screen .report-paper > .button { width: calc(100% - 40px); margin: 0 20px 15px; }
+@media(min-width: 955px) {
+  .report-screen .report-paper {
+    display: grid;
+    width: min(1100px, 93vw);
+    grid-template-columns: 40% minmax(0, 1fr);
+    grid-template-rows: auto auto;
+  }
+  .report-deed { grid-row: 1 / 3; display: flex; flex-direction: column; justify-content: center; padding: 32px }
+  .report-deed .report-stats { width: 100% }
+  .report-ledger { padding: 24px 26px 14px; align-self: center }
+  .report-screen .report-paper > .button { align-self: end; justify-self: end; width: auto; margin: 0 26px 22px; min-width: 44% }
+}
+@media (max-width:530px) {
+  .report-deed { padding: 20px 14px }
+  .report-ledger { padding-inline: 10px }
+  .report-ledger h2 { margin-top: 7px; font-size: 16px; }
+  .report-screen .report-ledger .growth-result.growth-record { padding: 7px 0; gap: 4px 8px; }
+  .report-ledger .growth-record .growth-likeness { position: relative; inset: auto; transform: none; height: 44px; width: 40px; grid-row: 1 / 3 }
+  .report-ledger .growth-record.growth-result { grid-template-columns: 40px 1fr auto; }
+  .report-ledger .growth-record.growth-result > .growth-xp { grid-column: 2/-1; }
+  .report-screen .report-ledger .growth-record > small { grid-column: 1/-1; }
+}

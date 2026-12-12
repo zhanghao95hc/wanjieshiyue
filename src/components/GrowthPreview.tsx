@@ -1,6 +1,7 @@
 import { ChevronDown, TrendingUp } from 'lucide-react';
 import { heroUnit } from '../game/battle';
 import { HEROES } from '../game/data';
+import { Portrait } from './Portrait';
 import {
   experienceStep,
   growthRoute,
@@ -41,7 +42,7 @@ export function GrowthPreview({ state, hero, coachTo }: { state: Campaign; hero:
   return (
     <>
       <details className="growth-preview">
-        <summary>
+        <summary tabIndex={0}>
           <span className="growth-heading">
             <b>
               <TrendingUp size={15} aria-hidden="true" />
@@ -105,6 +106,7 @@ export function GrowthReport({ state }: { state: Campaign }) {
     const leveled = after > before;
     return (
       <div className="growth-result growth-record" key={hero}>
+        <Portrait id={hero} face className="growth-likeness" />
         <strong>{hero === 'lan' ? state.name : HEROES[hero].name}</strong>
         <span>
           经验 +{xp} · Lv.{before}

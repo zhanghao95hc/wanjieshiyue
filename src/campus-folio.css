@@ -1,0 +1,337 @@
+/* Chapter interludes. Keep the battle board and full-screen conversations independent. */
+.campus-folio {
+  --ink: #26233c;
+  --gold: #d5b171;
+  --folio: #f7eed8;
+  --indigo: #242643;
+  --violet: #54558b;
+  --gutter: clamp(18px, 3vw, 68px);
+  --edge: clamp(12px, 2.5svh, 40px);
+  --desk-pad: clamp(14px, 1.6vw, 30px);
+  --paper-texture: linear-gradient(110deg,#fffcf156,#f7eed83d), url('/assets/folio/paper.webp') center/cover, var(--folio);
+  --day: calc(100svh - 72px);
+  --desk-height: max(540px, calc(var(--day) - 2 * var(--edge)));
+  min-height: var(--day);
+  padding: var(--edge) var(--gutter);
+  gap: 14px clamp(12px, 2vw, 40px);
+  color: var(--folio);
+  grid-template-columns: minmax(0, 1fr) clamp(475px, 45vw, 685px);
+  background-color: var(--indigo);
+}
+
+/* The title and roster occupy separate tracks even on short displays. */
+.camp-screen.campus-folio {
+  background-image: linear-gradient(90deg,#15152ebf,transparent 48%),linear-gradient(0deg,#14162ce8,transparent 27%),url('/assets/academy.webp');
+  grid-template-columns: clamp(330px,28vw,450px) minmax(0,1fr) clamp(550px,42vw,660px);
+  grid-template-rows: minmax(min-content, 1fr) auto auto;
+}
+.campus-folio :is(.camp-events,.camp-resources,.camp-depart,.teaching-panel) {
+  position: static; inset: auto; margin: 0; width: 100%; min-width: 0;
+}
+.campus-folio .camp-intro {
+  grid-area: 1 / 1; align-self: center; padding: 0 0 0 5px;
+  text-shadow: 0 2px 8px #15102d, 0 0 28px #161329ed;
+}
+.campus-folio .folio-date {
+  display: flex; align-items: center; gap: 10px;
+  font: 600 13px var(--serif); color: #ffe6ad; letter-spacing: .13em; margin: 0;
+}
+.folio-date::before {
+  content: ""; width: 34px; height: 36px; background: url('/assets/folio/crest.svg') center/contain no-repeat;
+  filter: drop-shadow(0 1px 4px #191428);
+}
+.folio-date::after {
+  content: ""; height: 1px; flex: 1; max-width: 140px;
+  background: linear-gradient(90deg,var(--gold),transparent);
+}
+.campus-folio h1 {
+  font: 600 clamp(38px,4.5vw,76px)/1.2 var(--serif);
+  letter-spacing: .1em; margin: 10px 0; color: #fff9e7;
+}
+.campus-folio .camp-intro h1 { font-size: clamp(28px,min(3.1vw,4.7svh),48px); line-height: 1.37 }
+.campus-folio .camp-intro > p { margin: 8px 0; font-size: 14px }
+.folio-figure {
+  pointer-events: none; position: relative; min-width: 0; min-height: 0; align-self: stretch;
+}
+.camp-screen .folio-figure { grid-area: 1 / 2 / 4 / 3; margin-inline: -1.4vw }
+.folio-figure .portrait {
+  position: absolute; bottom: calc(-1 * var(--edge)); width: 100%; height: 85%;
+  overflow: visible; filter: drop-shadow(0 4px 10px #20152a74);
+}
+.camp-screen .folio-figure .portrait { mask-image:linear-gradient(#000 94%,transparent 99%) }
+.camp-screen .folio-figure .sprite-art[data-expanded] {
+  background-size:auto min(30vw, 77%) !important;
+  mask-image:linear-gradient(90deg,transparent,#000 8% 92%,transparent);
+}
+.folio-figure > span:last-child:not(.portrait) {
+  position: absolute; left: 50%; transform: translateX(-50%);
+  white-space: nowrap; bottom: 15px; padding: 9px 50px;
+  border-block: 1px solid #e0bd8275;
+  background: linear-gradient(90deg,transparent,#25213cee 20% 80%,transparent);
+  font: 600 15px var(--serif); letter-spacing: .12em;
+}
+.campus-folio .camp-events {
+  grid-area: 2 / 1; padding: 15px 19px; max-height: none; overflow: visible;
+  color: var(--folio); border: 1px solid #d5b17194; border-radius: 0;
+  background: linear-gradient(118deg,#242643f7,#25223de0);
+  box-shadow: inset 0 0 0 4px #272640,inset 0 0 0 5px #e6c38945,0 8px 40px #120f2661;
+}
+.campus-folio .panel-heading { margin: 0; padding-bottom: 10px; border-color: var(--gold) }
+.campus-folio .panel-heading > span { display:flex; align-items:center; color:#ecdcbf; font-size:12px }
+.campus-folio .panel-heading b { color: #ffe09c; font-weight: 700 }
+.activity-gems { display:flex; gap: 6px; margin-left: 10px }
+.activity-gems i { border: 1px solid var(--gold); width: 9px; height: 9px; transform: rotate(45deg) }
+.activity-gems .lit { background:#ffe7ac; box-shadow: 0 0 7px #e7b56988 }
+.campus-folio .event-row {
+  color: var(--folio); gap: 12px; padding: clamp(8px,1.4svh,17px) 0; border-color:#dfbb7b49;
+  transition: background-color .16s ease;
+}
+.campus-folio .event-row:hover:enabled { background:linear-gradient(95deg,#807bbb70,transparent) }
+.campus-folio .event-row:disabled { opacity:.69 }
+.campus-folio .event-row small { font-size: 11px; color: #efd097; margin-bottom: 2px }
+.campus-folio .event-row strong { font-size: clamp(14px,1.2vw,19px) }
+.campus-folio .event-row em { font-size: 11px; color:#dad7ec; margin-top: 4px }
+.campus-folio .event-row > svg { color: var(--gold); width:18px }
+.campus-folio .event-portraits {
+  width: 84px; height: 56px; align-items: center; justify-content: center; color: var(--gold);
+}
+.campus-folio .event-portraits .portrait {
+  width: 46px; height: 100%; position: absolute; left: 0; top: 0;
+  background: linear-gradient(135deg,#807599,#ebd8af);
+  clip-path: polygon(14% 0,100% 0,86% 100%,0 100%);
+  border-block: 1px solid var(--gold);
+}
+.campus-folio .event-portraits .portrait:nth-child(2) { left: 40px; top: 0 }
+.campus-folio .camp-events .small-print { font-size: 12px; color:#e2dded; line-height: 1.65 }
+.campus-folio .camp-resources {
+  grid-area: 3 / 1; justify-content: center; font-size: 14px; align-self:center; font-weight: 600;
+  background: linear-gradient(90deg,transparent,#24233ee0 25% 75%,transparent); padding: 11px 0;
+}
+.camp-resources svg { color: #ffda92 }
+.campus-folio .camp-depart {
+  grid-area: 3 / 3; padding: 10px var(--desk-pad); border-color:var(--gold);
+  background:linear-gradient(115deg,#242643f7,#373559f7);
+}
+.campus-folio .camp-depart span { color:#f9d69c; font-size: 11px }
+.campus-folio .camp-depart strong { font-size: 20px; margin: 2px 0; font-weight:600 }
+.campus-folio .camp-depart small { color:#dfddef; font-size:12px }
+
+/* A common paper desk with an ink ribbon for chapter actions. */
+.campus-folio :is(.teaching-panel,.council-desk,.exp-dossier) {
+  border: 1px solid var(--gold); border-radius: 0;
+  box-shadow: inset 0 0 0 4px #fff9e769,inset 0 0 0 5px #b38f5c80,0 9px 38px #15112569;
+  background: var(--paper-texture); color: var(--ink);
+  align-self:center; margin: 0; max-height: var(--desk-height); overflow:auto;
+  scrollbar-width:thin; scrollbar-color:#927653aa #ebdec3; scroll-padding-top: 54px;
+}
+.campus-folio .teaching-panel {
+  grid-area:1 / 3 / 3 / 4; min-height: 0; align-self: stretch; padding: 0 var(--desk-pad) 14px;
+  max-height: max(440px, calc(var(--desk-height) - 103px));
+}
+.campus-folio :is(.camp-tabs,.exp-tabs) {
+  display:flex; position:sticky; top:0; z-index: 3; margin:0; border-bottom: 2px solid var(--gold);
+  background:linear-gradient(110deg,#242643,#393854);
+}
+.campus-folio .teaching-panel .camp-tabs { margin: 0 calc(-1 * var(--desk-pad)) 12px }
+.campus-folio :is(.camp-tabs,.exp-tabs) button {
+  position: relative; display:flex; flex: 1; justify-content:center; align-items:center; gap: 7px;
+  color: #f0e7d7; border:0; background:transparent; min-height: 45px; padding:6px 0;
+  font: 600 clamp(13px,1.1vw,17px) var(--serif); letter-spacing:.07em;
+}
+.campus-folio :is(.camp-tabs,.exp-tabs) svg { color:#f2cf94 }
+.campus-folio :is(.camp-tabs,.exp-tabs) button:is(:hover,[aria-pressed=true]) {
+  color:#fff5d3; background:linear-gradient(110deg,#54558b,#676699); box-shadow: inset 0 -3px var(--gold);
+  clip-path:polygon(9px 0,100% 0,calc(100% - 9px) 100%,0 100%);
+}
+.campus-folio :is(.camp-tabs,.exp-tabs) button:focus-visible { outline: 2px solid #ffdb85; outline-offset:-4px }
+.campus-folio .button.primary {
+  color:#fff9e8; font-family:var(--serif); font-weight:600; font-size:15px;
+  background:linear-gradient(116deg,#343665,#54558b); border:1px solid #7f6131;
+  box-shadow: inset 0 0 0 2px #323356,inset 0 0 0 3px #e1ba76bb;
+}
+.campus-folio .button.primary:hover:enabled { background:linear-gradient(116deg,#464880,#696aa3) }
+.campus-folio :is(.camp-depart,.exp-dossier footer) .button {
+  color:#272441; background:linear-gradient(110deg,#f4dcaa,#dfb876);
+  box-shadow:inset 0 0 0 2px #d9b16f,inset 0 0 0 3px #876c44;
+  min-width:38%; min-height:46px;
+}
+.campus-folio :is(.camp-depart,.exp-dossier footer) .button:hover:enabled { background:#ffe6b5 }
+
+/* Keep roster styling in components/roster-folio.css. */
+.campus-folio :is(.exp-options button,.teaching-head,.student-heading,.exp-dossier section > p,.exp-student select),
+.campus-folio .paper-panel:not(.camp-events) .small-print { color:var(--ink) }
+.campus-folio :is(.focus-options button,.exp-options button) { color:var(--ink); border-color:#ae976e99; background:#fffbee5e }
+.campus-folio :is(.teaching-portraits button,.exp-profile .portrait) { background:linear-gradient(135deg,#a29ab048,#fff5daaa) }
+.campus-folio :is(.focus-options .selected,.exp-options button[aria-pressed=true],.career-select button[aria-pressed=true],.teaching-portraits button.active) {
+  background:linear-gradient(135deg,#515584,#383854); border-color:var(--violet); color:#fff7e9;
+  box-shadow:inset 0 -2px var(--gold);
+}
+.campus-folio .focus-options button.selected :is(strong,small,svg) { color: #fff7e9 }
+.campus-folio .teaching-preview { background:#54558b10; color:var(--ink) }
+
+/* Council. The currently selected petition determines the speaker in the hall. */
+.council-screen.campus-folio { background-image:linear-gradient(0deg,#1c1c39f2,transparent 67%),url('/assets/council.webp') }
+.campus-folio .council-scene {
+  position:relative; display:flex; align-items:flex-end; padding:0; background:none;
+  min-height:var(--desk-height);
+}
+.council-scene .folio-figure { position:absolute; inset:0; overflow:hidden }
+.council-scene .folio-figure .portrait {
+  height:95%; width:90%; right:0; bottom:0; mask-image:linear-gradient(#000 59%,transparent 100%);
+}
+.council-caption {
+  position:relative; width:100%; padding:26px 0 28px;
+  background:linear-gradient(90deg,#171833d6,transparent);
+  text-shadow:0 1px 6px #151329;
+}
+.campus-folio .council-caption { padding-left: clamp(16px,2vw,32px); border-inline-start:2px solid var(--gold) }
+.campus-folio .council-page { padding: clamp(18px,2vw,32px) }
+.campus-folio .council-page .desk-meta { font-size:12px; color:#86602e }
+.campus-folio .council-page h2 { margin:0; letter-spacing:.06em }
+.campus-folio .council-routes button {
+  position: relative; padding:13px 16px 13px 38px; color:var(--ink);
+  border-width:1px 0; border-color:#ac8963a6; background:#fffdf14d;
+}
+.campus-folio .council-routes button::before {
+  content:""; position:absolute; left:15px; top:22px; width:9px; height:9px;
+  transform:rotate(45deg); border:1px solid #947447;
+}
+.campus-folio .council-routes button:hover { background:#e7d9bc }
+.campus-folio .council-routes button[aria-pressed=true] {
+  background:linear-gradient(110deg,#303052,#535483); box-shadow: inset 0 0 0 3px #e5ba703d;
+  color:#fff8e8; border-color:var(--gold);
+}
+.campus-folio .council-routes button[aria-pressed=true]::before {
+  background: #ffe5ac; border-color: #ffe5ac; outline:1px solid var(--gold); outline-offset:3px;
+}
+.campus-folio .council-routes small { display:flex; gap:6px; align-items:center; color:#524a79 }
+.campus-folio .council-routes small svg { flex:none }
+.campus-folio .council-routes [aria-pressed=true] :is(small,span) { color:#ffdd99 }
+.campus-folio .council-record { font-size:13px; color:#50426a }
+
+/* Expedition. Leave the open sky and light source of each painting visible. */
+.expedition-camp.campus-folio {
+  background-image:linear-gradient(0deg,#171a36f7,transparent 85%),linear-gradient(90deg,#1717339c,transparent 60%),var(--dispatch-room, url('/assets/expedition/dispatch.webp'));
+}
+.campus-folio .exp-brief { max-width:570px; margin:0 0 15px; color:#fff9ea; text-shadow:0 1px 6px #16162b }
+.campus-folio .exp-brief > p { margin:12px 0; font:500 16px/1.9 var(--serif) }
+.campus-folio .exp-objective { margin-top:20px; padding-top:18px; color:#ffe2aa }
+.campus-folio .exp-objective p { font-size:14px; color:var(--folio) }
+.campus-folio .exp-talk {
+  display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:4px 15px;
+  padding:14px; border-left:2px solid var(--gold); background:linear-gradient(90deg,#37395eee,transparent);
+}
+.campus-folio .exp-talk .event-portraits { grid-row:1 / 3; width:105px; height:70px }
+.campus-folio .exp-talk .portrait { width:58px }
+.campus-folio .exp-talk .portrait:nth-child(2) { left:50px }
+.campus-folio .exp-talk small { margin:0; letter-spacing:.1em; font-size:13px }
+.campus-folio .exp-talk .button { justify-self:start; padding:8px 16px; min-height:40px; border-color:#d8b976bb; font:600 15px var(--serif); color:#fff3cd }
+.campus-folio .exp-talk .button:enabled:hover { background:var(--violet) }
+.campus-folio .exp-dossier { padding: 0 var(--desk-pad) }
+.campus-folio .exp-dossier > header { padding:12px 0; align-items:center; flex-direction:row-reverse }
+.campus-folio .exp-dossier h2 { margin:0; letter-spacing:.12em; font-size:22px }
+.campus-folio .exp-tabs { margin-inline:calc(-1 * var(--desk-pad)) }
+.campus-folio .exp-dossier > footer {
+  margin:12px calc(-1 * var(--desk-pad)) 0;
+  padding:10px var(--desk-pad); position:sticky; bottom:0; z-index:2;
+  background:linear-gradient(110deg,#242643,#393854); color:#fff5dc; border-top:1px solid var(--gold);
+}
+.campus-folio .exp-dossier footer small { font-size:12px; color:#f5d69a }
+.campus-folio .exp-dossier { scroll-padding-bottom:80px }
+
+@media (max-height:890px) and (min-width:861px) {
+  .camp-screen.campus-folio { --edge: 12px; row-gap:10px }
+  .campus-folio .camp-intro h1 { margin:4px 0; font-size:clamp(24px,2vw,33px); letter-spacing:.05em }
+  .campus-folio .camp-intro br { display:none }
+  .campus-folio .camp-intro > p { margin:5px 0; font-size:13px }
+  .campus-folio .camp-events { padding:12px 16px }
+  .campus-folio .event-row { padding:8px 0 }
+  .campus-folio .camp-events .small-print { font-size:11px; margin:8px 0 0; text-wrap:pretty }
+  .campus-folio .camp-depart { padding-block:7px }
+  .campus-folio .camp-depart > div { display:grid; grid-template-columns:auto 1fr; align-items:center; gap:3px 10px }
+  .campus-folio .camp-depart small { grid-column:1/-1 }
+  .campus-folio .teaching-panel { max-height:max(450px,calc(var(--desk-height) - 83px)) }
+  .campus-folio .teaching-panel .camp-tabs { margin-bottom:0 }
+  .campus-folio .exp-dossier > header { padding:7px 0 }
+  .campus-folio .exp-dossier h2 { font-size:19px }
+  .campus-folio .exp-dossier > footer { padding-block:7px }
+  .campus-folio .exp-dossier .company-list { max-height:98px }
+  .campus-folio .council-page { padding:18px 24px }
+}
+@media (max-height:790px) and (min-width:1141px) {
+  .campus-folio .teaching-panel { padding-bottom:9px }
+  .campus-folio .company-panel .company-heading { margin:5px 0 }
+  .campus-folio .company-slots,.campus-folio .company-list { margin-block:5px }
+  .campus-folio .company-filter,.campus-folio .company-card { padding-top:5px }
+}
+@media (max-width:1140px) {
+  .campus-folio { --gutter: 20px; grid-template-columns:minmax(0,1fr) minmax(450px,53%) }
+  .camp-screen.campus-folio { grid-template-columns:minmax(0,1fr) minmax(450px,53%) }
+  .camp-screen .folio-figure { display:none }
+  .campus-folio .teaching-panel,.campus-folio .camp-depart { grid-column:2 }
+  .campus-folio .camp-intro { align-self:end }
+  .campus-folio .exp-talk { gap:6px 9px; padding:10px 7px }
+  .campus-folio .exp-talk .event-portraits { width:76px; height:50px }
+  .campus-folio .exp-talk .portrait { width:42px }
+  .campus-folio .exp-talk .portrait:nth-child(2) { left:36px }
+  .campus-folio .exp-talk .button { padding:6px 9px; font-size:13px; letter-spacing:0 }
+  .campus-folio .exp-brief > p { font-size:14px }
+  .campus-folio .council-caption { padding:14px; background:linear-gradient(90deg,#171833ee,#17183375) }
+  .council-scene .folio-figure .portrait { height:100%; width:100% }
+  .council-scene .folio-figure .sprite-art { background-position:center 15% !important }
+}
+@media (max-width:1000px) { .campus-folio { --day:calc(100svh - 66px) } }
+@media (max-width:860px) {
+  main.campus-folio {
+    --edge:16px; --desk-pad:15px;
+    display:flex; flex-direction:column; align-items:stretch; gap:14px;
+    background-attachment:fixed; background-position:40% center;
+    padding:var(--edge) max(12px,calc((100% - 630px) / 2));
+  }
+  .campus-folio .camp-intro { align-self:stretch; padding:10px 8px 14px }
+  .campus-folio .camp-intro h1 { font-size:30px }
+  .campus-folio .camp-events { padding:14px }
+  .campus-folio .camp-resources { order:0; padding:8px; margin:0 }
+  .campus-folio .teaching-panel { order:1 }
+  .campus-folio .camp-depart { order:2; gap:8px; padding:8px 12px }
+  .campus-folio :is(.teaching-panel,.exp-dossier,.council-desk) {
+    min-width:0; max-height:none; width:100%; overflow:visible; align-self:stretch;
+  }
+  .campus-folio :is(.camp-tabs,.exp-tabs) { top:60px; z-index:3 }
+  .campus-folio :is(.camp-tabs,.exp-tabs) button { gap:4px; font-size:13px; letter-spacing:0 }
+  .campus-folio .council-scene { min-height:clamp(300px,48svh,490px) }
+  .council-scene .folio-figure .portrait { width:min(92%,345px); height:100%; right:0 }
+  .council-scene .folio-figure .sprite-art { background-position:center top !important }
+  .campus-folio .council-caption {
+    background:linear-gradient(90deg,#171833dd,transparent 87%); padding:10px;
+    text-shadow:0 1px 4px #111127,0 1px 12px #111127;
+  }
+  .campus-folio .council-caption span { display:block; font-size:13px; line-height:1.7; margin-top:12px }
+  .campus-folio .council-page { padding:17px }
+  .campus-folio .council-routes button { padding:11px 7px 11px 28px }
+  .campus-folio .council-routes button::before { left:8px; top:20px }
+  .campus-folio .exp-brief { align-self:stretch; max-width:none; margin:12svh 0 0; padding:14px 12px; background:linear-gradient(110deg,#191932e8,#262442bc); border-left:2px solid var(--gold) }
+  .campus-folio .exp-brief > p { font-size:14px; line-height:1.65 }
+  .campus-folio .exp-objective { padding-top:12px; margin-top:12px; gap:8px }
+  .campus-folio .exp-objective p { font-size:13px; line-height:1.7 }
+  .campus-folio .exp-dossier > footer { position:static }
+  .campus-folio .exp-dossier > footer .button,.campus-folio .camp-depart .button {
+    flex:none; padding:8px 12px; font-size:14px; gap:6px; letter-spacing:0;
+  }
+  .campus-folio .exp-student select { min-width:0; flex:1 }
+}
+@media (min-width:701px) and (max-width:860px) {
+  .campus-folio :is(.camp-tabs,.exp-tabs) { top:0 }
+}
+@media (max-width:420px) {
+  .campus-folio .event-row { gap:7px }
+  .campus-folio .event-row strong { font-size:14px }
+  .campus-folio .camp-depart small { font-size:11px }
+  .campus-folio .exp-tabs svg,.campus-folio .camp-tabs svg { width:14px }
+  .campus-folio .panel-heading h2 { font-size:18px }
+  .campus-folio .exp-talk .button { font-size:12px; gap:4px }
+  .campus-folio .exp-talk svg { flex:none }
+  .campus-folio .exp-talk .event-portraits { width:67px; height:47px }
+  .campus-folio .exp-talk .portrait { width:37px }
+  .campus-folio .exp-talk .portrait:nth-child(2) { left:32px }
+}
