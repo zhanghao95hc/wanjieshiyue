@@ -1,0 +1,45 @@
+{
+  "results": [
+    {
+      "name": "lan",
+      "feedback": "+12"
+    },
+    {
+      "name": "harry",
+      "feedback": "−21\n缴械"
+    },
+    {
+      "name": "zhao",
+      "feedback": "−28\n破甲"
+    },
+    {
+      "name": "natasha",
+      "feedback": "−12\n定身"
+    },
+    {
+      "name": "nezha",
+      "feedback": "−16\n灼烧"
+    },
+    {
+      "name": "brun",
+      "feedback": "+8\n护盾生效"
+    },
+    {
+      "name": "lethal",
+      "feedback": "倒下"
+    },
+    {
+      "name": "critical",
+      "feedback": "暴击 −48"
+    },
+    {
+      "name": "miss",
+      "feedback": "闪避"
+    },
+    {
+      "name": "potion",
+      "feedback": "+15"
+    }
+  ],
+  "errors": []
+}

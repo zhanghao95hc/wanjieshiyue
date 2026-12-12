@@ -1,0 +1,42 @@
+# Dependencies and build outputs
+node_modules/
+/dist/
+/release/
+*.tsbuildinfo
+.vite/
+.vite-temp/
+.cache/
+
+# Local runs and test reports. Curated screenshots in docs/qa/ stay tracked.
+/logs/
+*.log
+/coverage/
+/test-results/
+/playwright-report/
+/blob-report/
+.playwright-cli/
+__pycache__/
+*.py[cod]
+
+# Local settings, credentials and exported player saves
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.local
+*.key
+*.pem
+*.p12
+*.pfx
+万界誓约_断桥来信_存档*.json
+
+# Editor and operating system files
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+Desktop.ini

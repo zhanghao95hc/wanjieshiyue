@@ -1,0 +1,100 @@
+.career-tree {
+  border: 0;
+  border-top: 1px solid #b2a58c;
+  margin: 15px 0 0;
+  padding: 8px 0 0;
+  min-width: 0;
+}
+.career-tree legend {
+  font: 600 15px var(--serif);
+  padding-right: 10px;
+}
+.career-readout {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+  color: #204e43;
+  font-size: 12px;
+}
+.career-readout b {
+  font: 600 14px var(--serif);
+}
+.career-tree p {
+  font-size: 12px;
+  line-height: 1.65;
+  margin: 6px 0;
+  color: #4d5a50;
+}
+.career-track {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) 14px minmax(0, 6fr);
+  align-items: center;
+  gap: 3px;
+  margin: 5px 0 0;
+  color: #947544;
+}
+.career-tier {
+  color: #7c5d2f;
+  font: 600 12px var(--serif);
+  letter-spacing: 0.2em;
+  margin-top: 8px;
+}
+.career-tier span:last-child {
+  grid-column: 3;
+}
+.career-track button {
+  text-align: left;
+  padding: 6px 9px;
+  color: #283f38;
+  border: 1px solid #bcb39d;
+  background: #fcf9f044;
+  align-self: stretch;
+  line-height: 1.4;
+}
+.career-track button:disabled {
+  opacity: 1;
+  color: #696655;
+  border-color: #c9c1ac;
+  background: #65573208;
+}
+.career-track button:not(:disabled):hover {
+  background: #e3e7d7;
+  border-color: #658778;
+}
+.career-track button[aria-pressed='true'] {
+  background: #d6e4d6;
+  border-color: #416558;
+  box-shadow: inset 3px 0 #416558;
+}
+.career-track button:focus-visible {
+  outline: 2px solid #946823;
+  outline-offset: 1px;
+}
+.career-track strong {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font: 600 14px var(--serif);
+}
+.career-track small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+}
+.large-text .career-tree :is(p, small, span) {
+  font-size: 14px;
+}
+.exp-student select {
+  min-width: 0;
+  max-width: 68%;
+}
+@media (max-width: 700px) {
+  .career-track button {
+    padding: 7px 6px;
+  }
+  .career-track {
+    gap: 1px;
+  }
+}

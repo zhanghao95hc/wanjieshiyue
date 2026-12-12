@@ -1,0 +1,112 @@
+{
+  "version": 2,
+  "authorship": "Project-authored models and animations",
+  "materials": {
+    "url": "/assets/rigs/materials-v2.webp",
+    "source": "imagegen 16-tile refined costume atlas; solid eye and lip materials"
+  },
+  "models": {
+    "zhao": {
+      "url": "/assets/rigs/zhao.glb",
+      "bytes": 1977428,
+      "bones": 23,
+      "vertices": 28617,
+      "triangles": 44160,
+      "drawGroups": 19,
+      "animations": [
+        {
+          "name": "idle",
+          "duration": 2.4,
+          "tracks": 22
+        },
+        {
+          "name": "guard",
+          "duration": 1,
+          "tracks": 22
+        },
+        {
+          "name": "walk",
+          "duration": 0.72,
+          "tracks": 22
+        },
+        {
+          "name": "attack",
+          "duration": 1.55,
+          "tracks": 22
+        },
+        {
+          "name": "skill",
+          "duration": 2.1,
+          "tracks": 22
+        },
+        {
+          "name": "hit",
+          "duration": 0.7,
+          "tracks": 22
+        },
+        {
+          "name": "dodge",
+          "duration": 0.7,
+          "tracks": 22
+        },
+        {
+          "name": "death",
+          "duration": 1.2,
+          "tracks": 22
+        }
+      ],
+      "skin": 1
+    },
+    "bandit": {
+      "url": "/assets/rigs/bandit.glb",
+      "bytes": 2022308,
+      "bones": 23,
+      "vertices": 29372,
+      "triangles": 44760,
+      "drawGroups": 18,
+      "animations": [
+        {
+          "name": "idle",
+          "duration": 2.4,
+          "tracks": 22
+        },
+        {
+          "name": "guard",
+          "duration": 1,
+          "tracks": 22
+        },
+        {
+          "name": "walk",
+          "duration": 0.72,
+          "tracks": 22
+        },
+        {
+          "name": "attack",
+          "duration": 1.55,
+          "tracks": 22
+        },
+        {
+          "name": "skill",
+          "duration": 2.1,
+          "tracks": 22
+        },
+        {
+          "name": "hit",
+          "duration": 0.7,
+          "tracks": 22
+        },
+        {
+          "name": "dodge",
+          "duration": 0.7,
+          "tracks": 22
+        },
+        {
+          "name": "death",
+          "duration": 1.2,
+          "tracks": 22
+        }
+      ],
+      "skin": 1
+    }
+  }
+}

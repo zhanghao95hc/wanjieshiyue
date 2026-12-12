@@ -1,0 +1,255 @@
+.expedition-camp {
+  min-height: calc(100svh - 72px);
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(250px, 1fr) minmax(420px, 590px);
+  gap: clamp(28px, 6vw, 100px);
+  padding: clamp(28px, 5vw, 84px);
+  background:
+    linear-gradient(0deg, #12212de6, transparent 75%),
+    linear-gradient(90deg, #111e2880, transparent 60%),
+    url('/assets/expedition/dispatch.webp') center/cover;
+}
+.exp-brief {
+  align-self: end;
+  color: #fff3df;
+  max-width: 510px;
+  text-shadow: 0 2px 12px #162836;
+}
+.exp-brief > small,
+.exp-dossier header small {
+  letter-spacing: 0.22em;
+  color: #dfc18b;
+}
+.exp-brief h1 {
+  font: 500 clamp(38px, 5vw, 77px) / 1.2 var(--serif);
+  margin: 17px 0;
+}
+.exp-brief p,
+.exp-dossier section > p {
+  line-height: 1.85;
+}
+.exp-objective {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  border-top: 1px solid #b8a77a99;
+  padding-top: 16px;
+  margin-top: 28px;
+}
+.exp-objective svg {
+  flex-shrink: 0;
+}
+.exp-objective p {
+  margin: 5px 0;
+  font-size: 13px;
+}
+.exp-dossier {
+  padding: 26px clamp(18px, 2.4vw, 36px);
+  color: #303e3a;
+  background: #efe9daef;
+}
+.exp-dossier header small {
+  color: #80683e;
+  font-size: 11px;
+}
+.exp-dossier h2 {
+  font: 500 31px var(--serif);
+  margin: 6px 0 18px;
+}
+.exp-tabs {
+  display: flex;
+  border-bottom: 1px solid #b5a988;
+}
+.exp-tabs button {
+  flex: 1;
+  background: transparent;
+  border: 0;
+  color: #546259;
+  padding: 10px;
+}
+.exp-tabs button[aria-pressed='true'] {
+  box-shadow: inset 0 -3px #38726a;
+  color: #17483e;
+  font-weight: bold;
+}
+.exp-dossier section > h3 {
+  font: 600 18px var(--serif);
+  margin: 22px 0 5px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.exp-dossier h3 small,
+.exp-dossier section > p {
+  font-weight: normal;
+  line-height: 1.8;
+  font-size: 12px;
+  color: #536358;
+}
+.exp-roster {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+.exp-roster button {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  min-width: 0;
+  gap: 7px;
+  padding: 0 7px 0 0;
+  border: 1px solid #b5b1a1;
+  background: #e0ded2;
+  color: #465149;
+}
+.exp-roster button[aria-pressed='true'],
+.exp-options button[aria-pressed='true'] {
+  border-color: #558578;
+  background: #d8e4d9;
+  color: #244f43;
+}
+.exp-roster button:disabled {
+  opacity: 0.75;
+}
+.exp-roster .portrait,
+.exp-profile .portrait {
+  flex: 0 0 48px;
+  width: 48px;
+  height: 54px;
+  background: #bdc8b9;
+}
+.exp-roster small,
+.exp-roster strong,
+.exp-options small,
+.exp-profile strong,
+.exp-dossier footer small {
+  display: block;
+}
+.exp-roster strong {
+  font: 600 14px var(--serif);
+}
+.exp-roster small,
+.exp-roster em,
+.exp-dossier footer small {
+  font-size: 10px;
+}
+.exp-roster em {
+  margin-left: auto;
+  font-style: normal;
+}
+.exp-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 10px 0;
+}
+.exp-options button {
+  background: #e8e4d6;
+  border: 1px solid #a8aa96;
+  padding: 12px;
+  text-align: left;
+  line-height: 1.65;
+  color: #34443d;
+}
+.exp-options small {
+  font-size: 11px;
+}
+.exp-student {
+  display: flex;
+  gap: 15px;
+  align-items: center;
+  margin: 15px 0;
+  font-size: 13px;
+}
+.exp-student select {
+  padding: 6px 12px;
+  background: #fcf8ed;
+  color: #33483c;
+}
+.exp-profile {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin: 12px 0;
+}
+.exp-profile p {
+  font-size: 12px;
+  line-height: 1.8;
+}
+.exp-dossier footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid #afa485;
+  padding-top: 17px;
+  margin-top: 20px;
+  gap: 8px;
+}
+.exp-dossier footer strong {
+  font-size: 13px;
+}
+.exp-dossier footer small {
+  margin-top: 5px;
+}
+.roster-tabs {
+  flex-wrap: wrap;
+}
+@media (max-width: 800px) {
+  .expedition-camp {
+    grid-template-columns: 1fr;
+    padding: 25px 16px;
+    gap: 18px;
+    background-position: 35% center;
+  }
+  .exp-brief {
+    max-width: none;
+  }
+  .exp-brief h1 {
+    margin: 8px 0;
+  }
+  .exp-brief > p,
+  .exp-objective p {
+    font-size: 13px;
+  }
+  .exp-objective {
+    margin-top: 10px;
+    padding-top: 10px;
+  }
+  .exp-dossier {
+    padding: 20px 15px;
+  }
+  .exp-roster .portrait {
+    flex-basis: 36px;
+    width: 36px;
+    height: 45px;
+  }
+}
+.exp-talk {
+  margin-top: 14px;
+}
+.exp-talk small {
+  display: block;
+  margin-bottom: 7px;
+  color: #f4dfad;
+}
+.exp-talk button:disabled {
+  opacity: 1;
+}
+.exp-conversation {
+  position: relative;
+}
+@media (max-width: 800px) {
+  .exp-brief {
+    background: linear-gradient(100deg, #132530ef, #132530bb);
+    padding: 18px 16px;
+    border-left: 2px solid #bba06d;
+    text-shadow: none;
+  }
+  .expedition-camp {
+    background-attachment: scroll;
+  }
+  .exp-talk .button {
+    white-space: normal;
+  }
+}

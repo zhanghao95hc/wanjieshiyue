@@ -1,0 +1,19 @@
+[
+  {
+    "variant": 0,
+    "first": {
+      "turn": 2,
+      "status": "won",
+      "rescued": 0,
+      "count": 13
+    },
+    "second": {
+      "turn": 5,
+      "status": "won",
+      "rescued": 2,
+      "count": 57
+    },
+    "lines": 11,
+    "errors": []
+  }
+]

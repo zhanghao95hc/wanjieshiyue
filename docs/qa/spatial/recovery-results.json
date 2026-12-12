@@ -1,0 +1,13 @@
+[
+  {
+    "fallback": true,
+    "flatMovement": true
+  },
+  {
+    "retryRestoresSpatial": true,
+    "unitPositionPreserved": true
+  },
+  {
+    "noWebGLFallback": true
+  }
+]

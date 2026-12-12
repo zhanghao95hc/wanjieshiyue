@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width"><link rel="icon" href="data:,"><title>双人动作切片 · 万界誓约</title></head>
+<body><div id="app">
+ <header><a class="brand" href="/">万界誓约<span>动作演武场</span></a><span class="edition">赵云 × 截路者 · 双人骨骼切片</span><a class="back" href="/rig-preview.html">单人动作检查 ↗</a></header>
+ <aside>
+  <div class="eyebrow">DUEL STUDY / 02 ACTORS</div><h1>一招一式，<br>看清交锋。</h1><p class="intro">同一地面、同一尺度。独立检查移动、出手与对手的回应。</p>
+  <h2>演练片段</h2><nav id="scenarios" aria-label="演练片段"></nav>
+  <section class="inspector"><h2>动作观察</h2><p id="note"></p><dl><div><dt>赵云</dt><dd id="zhao-clip">戒备</dd></div><div><dt>截路者</dt><dd id="bandit-clip">戒备</dd></div><div><dt>接触帧</dt><dd id="contact">—</dd></div></dl><label class="check"><input id="bones" type="checkbox">显示骨骼与武器朝向</label></section>
+  <p class="scope">使用游戏中的正式GLB与骨骼动作。<br>切片为固定演练，不写入战役存档。</p>
+ </aside>
+ <main>
+  <div class="scene-toolbar"><div><span class="live-dot"></span><span id="scene-title">完整交锋</span></div><label>镜头 <select id="camera"><option value="auto">演出镜头</option><option value="side">侧面全身</option><option value="wide">三分之四</option><option value="top">俯视对位</option><option value="free">自由观察</option></select></label><button id="reset-camera" title="复位当前镜头">复位镜头</button></div>
+  <div id="viewport"><div id="loading" role="status">正在载入双人演练…</div><div class="scene-caption"><span>TRAINING COURT</span><strong id="phase">接近 · 双方移动</strong></div><span class="actor-label ally" id="label-zhao">赵云 <small>长枪 / 双手握持</small></span><span class="actor-label foe" id="label-bandit">截路者 <small>弯刀 / 单手斩击</small></span><div class="scene-hint">拖动旋转 · 滚轮缩放 · 右键平移</div><div id="error" hidden role="alert">演练载入失败。<button id="retry">重新载入</button></div></div>
+  <footer>
+   <div class="transport"><div class="playback"><button id="restart" title="从头播放 (R)" aria-label="从头播放">↺</button><button id="prev" title="上一帧 (←)" aria-label="上一帧">Ⅰ‹</button><button id="play" class="primary" aria-label="暂停">Ⅱ 暂停</button><button id="next" title="下一帧 (→)" aria-label="下一帧">›Ⅰ</button></div><div class="time"><strong id="clock">00.00</strong><span id="duration">/ 00.00</span></div><label>速度 <select id="speed"><option value="0.25">¼× 慢放</option><option value="0.5">½× 慢放</option><option value="1" selected>1× 正常</option></select></label><label class="check"><input id="loop" type="checkbox" checked>循环</label></div>
+   <div class="timeline"><input id="seek" aria-label="演练时间" type="range" min="0" max="15" step="0.001" value="0"><div id="marks"></div></div>
+   <div class="footer-note"><span id="status" role="status">模型载入中</span><span>空格 暂停 / 继续 · ← → 逐帧 · R 重播</span></div>
+  </footer>
+ </main>
+</div><script type="module" src="/src/scene/duel-slice.ts"></script></body></html>

@@ -1,0 +1,150 @@
+{
+  "results": [
+    {
+      "who": "zhao",
+      "action": "idle",
+      "pose": {
+        "clip": "idle",
+        "time": "1.2816000509262087",
+        "rootY": "0"
+      }
+    },
+    {
+      "who": "zhao",
+      "action": "walk",
+      "pose": {
+        "clip": "walk",
+        "time": "0.3844800152778626",
+        "rootY": "0.0034000000506639516"
+      }
+    },
+    {
+      "who": "zhao",
+      "action": "attack",
+      "pose": {
+        "clip": "attack",
+        "time": "0.8276999745368958",
+        "rootY": "0"
+      }
+    },
+    {
+      "who": "zhao",
+      "action": "skill",
+      "pose": {
+        "clip": "skill",
+        "time": "1.1213999490737916",
+        "rootY": "0"
+      }
+    },
+    {
+      "who": "zhao",
+      "action": "hit",
+      "pose": {
+        "clip": "hit",
+        "time": "0.37379999363422395",
+        "rootY": "0"
+      }
+    },
+    {
+      "who": "zhao",
+      "action": "dodge",
+      "pose": {
+        "clip": "dodge",
+        "time": "0.37379999363422395",
+        "rootY": "0"
+      }
+    },
+    {
+      "who": "zhao",
+      "action": "death",
+      "pose": {
+        "clip": "death",
+        "time": "0.6408000254631043",
+        "rootY": "-0.3007805129701887"
+      }
+    },
+    {
+      "who": "zhao",
+      "action": "guard",
+      "pose": {
+        "clip": "guard",
+        "time": "0.534",
+        "rootY": "0"
+      }
+    },
+    {
+      "who": "bandit",
+      "action": "idle",
+      "pose": {
+        "clip": "idle",
+        "time": "1.2816000509262087",
+        "rootY": "0"
+      }
+    },
+    {
+      "who": "bandit",
+      "action": "walk",
+      "pose": {
+        "clip": "walk",
+        "time": "0.3844800152778626",
+        "rootY": "0.0034000000506639516"
+      }
+    },
+    {
+      "who": "bandit",
+      "action": "attack",
+      "pose": {
+        "clip": "attack",
+        "time": "0.8276999745368958",
+        "rootY": "0"
+      }
+    },
+    {
+      "who": "bandit",
+      "action": "skill",
+      "pose": {
+        "clip": "skill",
+        "time": "1.1213999490737916",
+        "rootY": "0"
+      }
+    },
+    {
+      "who": "bandit",
+      "action": "hit",
+      "pose": {
+        "clip": "hit",
+        "time": "0.37379999363422395",
+        "rootY": "0"
+      }
+    },
+    {
+      "who": "bandit",
+      "action": "dodge",
+      "pose": {
+        "clip": "dodge",
+        "time": "0.37379999363422395",
+        "rootY": "0"
+      }
+    },
+    {
+      "who": "bandit",
+      "action": "death",
+      "pose": {
+        "clip": "death",
+        "time": "0.6408000254631043",
+        "rootY": "-0.3007805129701887"
+      }
+    },
+    {
+      "who": "bandit",
+      "action": "guard",
+      "pose": {
+        "clip": "guard",
+        "time": "0.534",
+        "rootY": "0"
+      }
+    }
+  ],
+  "errors": [],
+  "failures": []
+}

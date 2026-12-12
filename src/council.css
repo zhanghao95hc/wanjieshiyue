@@ -1,0 +1,41 @@
+.career-select { border:0; border-top:1px solid #b2a58c; padding:10px 0 0; margin:18px 0 0; display:grid; grid-template-columns:1fr 1fr; gap:8px }
+.career-select legend { font:600 14px var(--serif); padding-right:10px }
+.career-select button,.council-routes button { text-align:left; color:var(--ink); border:1px solid #b9ad96; background:transparent; padding:10px 12px }
+.career-select button[aria-pressed=true],.council-routes button[aria-pressed=true] { background:#e1e4d6; border-color:#527366; box-shadow:inset 3px 0 #527366 }
+.career-select strong,.career-select small { display:block }
+.career-select small { font-size:12px; line-height:1.6; margin-top:4px }
+.council-screen { min-height:calc(100svh - 64px); display:grid; grid-template-columns:minmax(0,1fr) minmax(440px,.9fr); background: #182a33 url('/assets/council.webp') center/cover; align-items:stretch }
+.council-scene { display:flex; align-items:end; padding:clamp(30px,5vw,80px); background:linear-gradient(0deg,#101d2bf5,transparent 60%); color:#f7ecd5 }
+.council-scene p,.desk-meta { letter-spacing:.16em; font-size:12px; font-weight:bold; color:#e2c58e; margin-bottom:14px }
+.council-scene h1 { margin:0 0 15px; font-size:clamp(38px,4vw,68px); letter-spacing:.08em }
+.council-scene span { line-height:2; font-size:15px }
+.council-desk { margin:clamp(20px,3vw,50px); align-self:center; color:var(--ink); padding:0; min-width:0 }
+.council-desk .camp-tabs { display:flex; margin:0; width:100% }
+.council-desk .camp-tabs button { flex:1 }
+.council-page { padding:clamp(18px,2.3vw,38px); line-height:1.7 }
+.council-page .desk-meta { margin:0 0 5px; color:#6d674e }
+.council-page h2 { font-size:clamp(24px,2.2vw,34px); margin:0 0 10px }
+.council-page > p { font-size:14px }
+.council-page h3 { margin:12px 0 8px }
+.council-routes { display:grid; gap:10px }
+.council-routes button { padding:12px 16px; line-height:1.6 }
+.council-routes strong { font:600 18px var(--serif) }
+.council-routes span { float:right; font-size:12px; color:#635640 }
+.council-routes p { margin:5px 0; font-size:14px }
+.council-routes small { color:#435c51; font-size:13px }
+.council-record { display:flex; align-items:center; gap:9px; padding:12px 0; margin:0 }
+.council-page .button.primary { background:#294e46; border-color:#365e53; color:#fff5e3 }
+.council-page .button.primary:hover { background:#355f54 }
+.council-record svg { flex-shrink:0 }
+.council-page > .small-print { font-size:12px; margin:9px 0 0 }
+.bond-chapter { border-top:1px solid #c8bda8; padding:14px 0 6px }
+.bond-chapter > div { display:flex; align-items:center; gap:4px; margin-bottom:10px }
+.bond-chapter .portrait { width:36px; height:42px }
+.bond-chapter h3 { margin:0 0 0 8px; font-size:17px }
+@media(max-width:840px) {
+ .council-screen { display:block; padding-bottom:20px; background-position:left top; background-attachment:fixed }
+ .council-scene { min-height:260px; padding:28px 22px 18px }
+ .council-desk { margin:0 16px }
+ .council-scene span { font-size:14px }
+}
+.large-text .council-page > p,.large-text .council-routes p,.large-text .council-routes small { font-size:16px }

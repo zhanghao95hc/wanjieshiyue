@@ -1,0 +1,10 @@
+{
+  "production": true,
+  "rightDragRotation": true,
+  "wheelZoom": true,
+  "panDoesNotMoveUnit": true,
+  "counterPreservesLeftRight": true,
+  "returnedToMap": true,
+  "errors": [],
+  "failures": []
+}

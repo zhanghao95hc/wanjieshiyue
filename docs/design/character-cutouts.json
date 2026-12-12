@@ -1,0 +1,401 @@
+{
+  "portraits/lan": {
+    "size": [
+      396,
+      528
+    ],
+    "bounds": [
+      6,
+      21,
+      390,
+      520
+    ],
+    "sourceCell": [
+      0,
+      0,
+      384,
+      512
+    ]
+  },
+  "portraits/harry": {
+    "size": [
+      396,
+      528
+    ],
+    "bounds": [
+      6,
+      11,
+      390,
+      520
+    ],
+    "sourceCell": [
+      384,
+      0,
+      768,
+      512
+    ]
+  },
+  "portraits/zhao": {
+    "size": [
+      396,
+      528
+    ],
+    "bounds": [
+      6,
+      8,
+      390,
+      520
+    ],
+    "sourceCell": [
+      768,
+      0,
+      1152,
+      512
+    ]
+  },
+  "portraits/natasha": {
+    "size": [
+      396,
+      528
+    ],
+    "bounds": [
+      6,
+      25,
+      390,
+      520
+    ],
+    "sourceCell": [
+      1152,
+      0,
+      1536,
+      512
+    ]
+  },
+  "portraits/nezha": {
+    "size": [
+      396,
+      528
+    ],
+    "bounds": [
+      6,
+      8,
+      390,
+      520
+    ],
+    "sourceCell": [
+      0,
+      512,
+      384,
+      1024
+    ]
+  },
+  "portraits/brun": {
+    "size": [
+      396,
+      528
+    ],
+    "bounds": [
+      6,
+      8,
+      390,
+      520
+    ],
+    "sourceCell": [
+      384,
+      512,
+      768,
+      1024
+    ]
+  },
+  "portraits/hermione": {
+    "size": [
+      396,
+      528
+    ],
+    "bounds": [
+      6,
+      8,
+      390,
+      520
+    ],
+    "sourceCell": [
+      768,
+      512,
+      1152,
+      1024
+    ]
+  },
+  "portraits/liang": {
+    "size": [
+      396,
+      528
+    ],
+    "bounds": [
+      6,
+      8,
+      390,
+      520
+    ],
+    "sourceCell": [
+      1152,
+      512,
+      1536,
+      1024
+    ]
+  },
+  "heroes/lan": {
+    "size": [
+      576,
+      768
+    ],
+    "bounds": [
+      83,
+      214,
+      530,
+      731
+    ],
+    "sourceCell": [
+      0,
+      0,
+      384,
+      512
+    ]
+  },
+  "heroes/harry": {
+    "size": [
+      576,
+      768
+    ],
+    "bounds": [
+      92,
+      215,
+      466,
+      726
+    ],
+    "sourceCell": [
+      384,
+      0,
+      768,
+      512
+    ]
+  },
+  "heroes/zhao": {
+    "size": [
+      576,
+      768
+    ],
+    "bounds": [
+      16,
+      216,
+      542,
+      724
+    ],
+    "sourceCell": [
+      768,
+      0,
+      1152,
+      512
+    ]
+  },
+  "heroes/natasha": {
+    "size": [
+      576,
+      768
+    ],
+    "bounds": [
+      111,
+      216,
+      479,
+      725
+    ],
+    "sourceCell": [
+      1152,
+      0,
+      1536,
+      512
+    ]
+  },
+  "heroes/nezha": {
+    "size": [
+      576,
+      768
+    ],
+    "bounds": [
+      89,
+      209,
+      516,
+      725
+    ],
+    "sourceCell": [
+      0,
+      512,
+      384,
+      1024
+    ]
+  },
+  "heroes/brun": {
+    "size": [
+      576,
+      768
+    ],
+    "bounds": [
+      94,
+      158,
+      548,
+      741
+    ],
+    "sourceCell": [
+      384,
+      512,
+      768,
+      1024
+    ]
+  },
+  "heroes/hermione": {
+    "size": [
+      576,
+      768
+    ],
+    "bounds": [
+      115,
+      216,
+      475,
+      724
+    ],
+    "sourceCell": [
+      768,
+      512,
+      1152,
+      1024
+    ]
+  },
+  "heroes/liang": {
+    "size": [
+      576,
+      768
+    ],
+    "bounds": [
+      84,
+      179,
+      485,
+      723
+    ],
+    "sourceCell": [
+      1152,
+      512,
+      1536,
+      1024
+    ]
+  },
+  "enemies/bandit": {
+    "size": [
+      576,
+      768
+    ],
+    "bounds": [
+      105,
+      216,
+      458,
+      723
+    ],
+    "sourceCell": [
+      0,
+      0,
+      627,
+      627
+    ]
+  },
+  "portraits/bandit": {
+    "size": [
+      396,
+      528
+    ],
+    "bounds": [
+      6,
+      36,
+      390,
+      520
+    ],
+    "source": "enemies/bandit"
+  },
+  "enemies/archer": {
+    "size": [
+      576,
+      768
+    ],
+    "bounds": [
+      90,
+      219,
+      475,
+      724
+    ],
+    "sourceCell": [
+      627,
+      0,
+      1254,
+      627
+    ]
+  },
+  "portraits/archer": {
+    "size": [
+      396,
+      528
+    ],
+    "bounds": [
+      6,
+      41,
+      390,
+      520
+    ],
+    "source": "enemies/archer"
+  },
+  "enemies/mage": {
+    "size": [
+      576,
+      768
+    ],
+    "bounds": [
+      127,
+      203,
+      493,
+      723
+    ],
+    "sourceCell": [
+      0,
+      627,
+      627,
+      1254
+    ]
+  },
+  "portraits/mage": {
+    "size": [
+      396,
+      528
+    ],
+    "bounds": [
+      6,
+      13,
+      390,
+      520
+    ],
+    "source": "enemies/mage"
+  },
+  "enemies/wagon": {
+    "size": [
+      576,
+      768
+    ],
+    "bounds": [
+      13,
+      209,
+      563,
+      718
+    ],
+    "sourceCell": [
+      627,
+      627,
+      1254,
+      1254
+    ]
+  }
+}

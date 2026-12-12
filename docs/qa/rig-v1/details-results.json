@@ -1,0 +1,21 @@
+{
+  "results": [
+    {
+      "name": "zhao",
+      "feedback": "−28\n破甲"
+    },
+    {
+      "name": "lethal",
+      "feedback": "倒下"
+    },
+    {
+      "name": "critical",
+      "feedback": "暴击 −48"
+    },
+    {
+      "name": "miss",
+      "feedback": "闪避"
+    }
+  ],
+  "errors": []
+}

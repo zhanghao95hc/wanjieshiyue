@@ -1,0 +1,49 @@
+{
+  "frameSize": 384,
+  "actors": {
+    "lan": {
+      "head": 160.5,
+      "feet": 336
+    },
+    "harry": {
+      "head": 153.0,
+      "feet": 336
+    },
+    "zhao": {
+      "head": 159.0,
+      "feet": 336
+    },
+    "natasha": {
+      "head": 156.75,
+      "feet": 336
+    },
+    "nezha": {
+      "head": 165.0,
+      "feet": 336
+    },
+    "brun": {
+      "head": 171.75,
+      "feet": 336
+    },
+    "bandit": {
+      "head": 162.75,
+      "feet": 336
+    },
+    "archer": {
+      "head": 162.0,
+      "feet": 336
+    },
+    "mage": {
+      "head": 161.25,
+      "feet": 336
+    }
+  },
+  "wagon": {
+    "feet": 338,
+    "content": 352
+  },
+  "effect": {
+    "frameSize": 224,
+    "content": 192
+  }
+}

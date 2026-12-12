@@ -1,0 +1,37 @@
+{
+  "base": "Production art, one 1536x1024 landscape character sheet arranged strictly as a 2 by 2 grid of FOUR large isolated bust portraits with a transparent background. Each equal quadrant has ONE standalone complete head, shoulders and chest cutout, no touching, no overlapping, centered horizontally in its own quadrant, ample clear gap down vertical and horizontal center. Characters turned three quarters toward viewer with engaging expressive faces. Hair/headgear fully inside cell, shoulder width about 75% of cell, flat even crop below chest at bottom of each quadrant. Polished premium 2D tactical fantasy RPG dialogue illustrations, fine confident dark ink drawing, layered luminous gouache and controlled cel shading, subtle warm rim light and rich fabric textures, beautifully detailed eyes. Dark ink contours for contrast. Not small sprites. No words, text, backgrounds, frames, dividers, borders, numbers, shadows on ground or typographic elements. ",
+  "groups": {
+    "vilan": "top left: spirited young adult female river courier, wavy dark-brown ponytail, ochre orange neck scarf, brown short jacket. Top right: stocky middle-aged bridge engineer with dark short beard, navy blue turban, blue tunic and leather apron. Bottom left: freckled adult woman herbalist, chestnut braid, red rose by ear, dusty rose coat with tiny white flowers. Bottom right: lean kind elderly male lamplighter with brushed-back silver hair, trimmed beard, navy wool coat with a little warm lantern.",
+    "shu": "Chinese classical historical epic heroes in distinctive Han dynasty attire. Top left: Huang Zhong, charismatic elderly archer, snowy white beard, golden helmet, red plume, ochre cloak. Top right: Guan Yu, black long majestic beard and thick brows, ruddy skin, jade green headcloth and emerald cloak. Bottom left: Sun Shangxiang, spirited young adult Chinese woman archer, red silk bow in dark high ponytail, crimson-trimmed plum lamellar armor. Bottom right: Zhang Fei, broad powerful man with bushy black beard, black topknot, plum headband, dark iron lamellar armor and a fierce grin.",
+    "feng": "From classic Chinese novel Investiture of the Gods. Top left: Yang Jian, handsome young adult male immortal, silvery ornate high crown, long black hair, tiny third eye on forehead, white and silver robes. Top right: Lei Zhenzi, tan athletic young man, dark-blue tousled hair, strong nose, cobalt feathered wings behind him, bronze scale shoulders. Bottom left: Tu Xingsun, very broad short stout middle aged man, grinning, dark mustache, golden-ochre robe and jade collar. Bottom right: Jiang Ziya, serene elder Chinese sage, white topknot and very long ivory beard, dark teal robe with cream trim.",
+    "norse": "Four original Norse saga characters in subdued Northern European wool and bronze. Top left: elegant Nordic healer woman with warm blond braids under a green hood and white flowers, light sage and ivory collar. Top right: stern female huntress with dark-brown hair and pale winter fur hood, snow-grey leather outfit. Bottom left: stern middle aged male sentinel with dark short ash hair, modest beard, oxblood mantle and chainmail. Bottom right: burly jovial redheaded blacksmith with enormous red braided beard, russet brown tunic, fur-lined bronze pauldrons. No modern commercial designs.",
+    "academy": "Four original fully masked ADULT fantasy guild cast members in elaborate academy field regalia. Top left: a mossy green carved ram mask with spiraling bronze horns, dark green druid mantle and leaf details. Top right: rust red ceramic chess rook tower helmet, slit eyes glow amber, terracotta neck wrap, ivory chess heraldry. Bottom left: an intricate pale lilac moth mask with high curled antennae, silver-gray hair, lavender feathered mantle, small lantern. Bottom right: flamboyant deep turquoise kingfisher beak mask with sweeping crest, brass trim and dark green black cloak. No human faces visible, each equipment portrait very different.",
+    "harbor": "Portraits of four original avian and insect clockwork courier automatons, mechanical and nonhuman, no human or superhero faces. Top left: graceful bronze crane head, thin beak, carved ivory and gilded inlay, white enameled metal feathers, quiver of arrows behind neck. Top right: brass kestrel head wearing a small flat teal courier cap, amber stitched scarf, turquoise metal feathers. Bottom left: oxblood-red enameled mechanical bat with large high copper ears and dark red tunic, angular filigree. Bottom right: gold and black wasp drone with amber compound eyes, fine curved antennae, faint opaline insect wings and gold gorget."
+  },
+  "order": [
+    {
+      "sheet": "vilan",
+      "ids": "alu guyan lingcao shuodeng"
+    },
+    {
+      "sheet": "shu",
+      "ids": "huang guanyu sun zhangfei"
+    },
+    {
+      "sheet": "feng",
+      "ids": "yang leizhen tuxing jiang"
+    },
+    {
+      "sheet": "norse",
+      "ids": "eir skadi tyr thor"
+    },
+    {
+      "sheet": "academy",
+      "ids": "neville ron luna ginny"
+    },
+    {
+      "sheet": "harbor",
+      "ids": "clint sam matt janet"
+    }
+  ]
+}
