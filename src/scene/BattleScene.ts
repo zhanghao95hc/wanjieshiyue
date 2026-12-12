@@ -1,7 +1,7 @@
 import { actorArt } from '../game/actor-art';
 import { createHorizon, frameHorizon, horizonUrl } from './horizon';
 import { expeditionActor,expeditionPose,spatialActorUrl } from '../game/animation-assets';
-import { isExpedition, fieldNodes } from '../game/expedition';
+import { isExpedition, fieldNodes, beaconTideRows } from '../game/expedition';
 import { MISSION_INFO } from '../game/data';
 import * as T from 'three';
 import { terrainAt } from '../game/data';
@@ -99,7 +99,8 @@ export class BattleScene {
   }
   async preload(battle: Battle) {
     this.texture(horizonUrl(battle.mission));
-    const reinforcements = ['bridge', 'testimony', 'foundry'].includes(battle.mission) ? ['bandit', 'archer'] : [];
+
+    const reinforcements = ['bridge', 'testimony', 'foundry', 'beacon'].includes(battle.mission) ? ['bandit', 'archer'] : [];
     for (const id of new Set([...battle.units.map(actorArt), ...reinforcements])) this.texture(spatialActorUrl(id));
     this.texture('/assets/spatial/materials.webp'); this.texture('/assets/spatial/props.webp'); this.texture('/assets/animations/fx-impact.webp'); this.texture('/assets/animations/fx-support.webp');
     if(isExpedition(battle.mission)) {
@@ -160,6 +161,7 @@ export class BattleScene {
     this.own(this.horizon.material);
     this.environment.add(this.horizon);
     const industrial = isExpedition(b.mission);
+    const harbor = b.mission === 'beacon';
     const mats = [0, 1, 2, 3, 4, 5, 6, 7].map(i => this.material(i));
     const stone = mats[4], bark = mats[6], leaves = mats[7];
     const groundTiles: T.Vector3[][] = Array.from({ length: 8 }, () => []);
@@ -174,7 +176,9 @@ export class BattleScene {
       if (inside && t === 'wall') {
         this.box(1.94, .65, 1.94, p.x, .325, p.z, stone);
         this.box(1.65, .18, 1.65, p.x, .72, p.z, bark);
-        if (industrial) {
+        if (harbor) {
+          this.box(1.48, .55, 1.48, p.x, 1.08, p.z, bark);
+        } else if (industrial) {
           const vent = new T.Mesh(this.own(new T.CylinderGeometry(.4,.46,.82,12)), mats[6]);
           vent.position.set(p.x,1.15,p.z); vent.castShadow = true; this.environment.add(vent);
         } else if ((x + y) % 2 === 0) this.tree(p.x, p.z, 2.9, bark, leaves);
@@ -196,7 +200,7 @@ export class BattleScene {
       floor.instanceMatrix.needsUpdate = true; floor.receiveShadow = true; this.environment.add(floor);
     });
     if(industrial) {
-      const cold=b.mission==='kiln', sky=cold?0x40516b:0x526361;
+      const cold=b.mission==='kiln', sky=harbor?0x637787:cold?0x40516b:0x526361;
       const district = new T.Mesh(this.own(new T.PlaneGeometry(56,40)),this.own(new T.MeshBasicMaterial({
         map:this.texture('/assets/expedition/'+b.mission+'-district.webp'),toneMapped:false,
       })));
@@ -209,13 +213,26 @@ export class BattleScene {
       const floor=new T.Mesh(this.own(new T.PlaneGeometry(28,20)),this.own(new T.MeshBasicMaterial({map:this.texture(MISSION_INFO[b.mission].image),toneMapped:false})));
       floor.rotation.x=-Math.PI/2; floor.position.y=.009; this.environment.add(floor);
       const copper=this.own(new T.MeshStandardMaterial({color:cold?0xaa6654:0x488782,metalness:.55,roughness:.56}));
-      for(const z of [-11.3,11.3]){
+      if(!harbor) for(const z of [-11.3,11.3]){
         const pipe=new T.Mesh(this.own(new T.CylinderGeometry(.18,.18,30,14)),copper);
         pipe.position.set(0,.45,z);pipe.rotation.z=Math.PI/2;pipe.userData.mapOnly=true;this.environment.add(pipe);
         for(const x of [-12,-6,0,6,12]) this.box(.57,.48,.64,x,.24,z,stone).userData.mapOnly=true;
       }
       for(const n of fieldNodes(b)){
         const p=worldPoint(n);this.box(.57,.63,.57,p.x+.48,.315,p.z-.52,copper).userData.mapOnly=true;
+        if (harbor && n.id !== 'rescue') {
+          const high = n.id === 'signal' ? 1.42 : .76;
+          const paint = this.own(new T.MeshStandardMaterial({ color: 0xfcc96b, emissive: 0xffa038 }));
+          this.box(.42, high, .42, p.x+.48, high/2, p.z-.52, copper).userData.mapOnly = true;
+          const light = this.box(.54, .62, .54, p.x+.48, high+.31, p.z-.52, paint);
+          light.name = 'lamp-' + n.id;
+          light.userData.mapOnly = true;
+          const cap = new T.Mesh(this.own(new T.ConeGeometry(.55,.48,6)), copper);
+          cap.position.set(p.x+.48, high+.86, p.z-.52);
+          cap.userData.mapOnly = true;
+          this.environment.add(cap);
+          continue;
+        }
         const wheel=new T.Mesh(this.own(new T.TorusGeometry(.34,.075,8,18)),copper);
         wheel.position.set(p.x+.48,.8,p.z-.52);wheel.rotation.x=-.55;wheel.userData.mapOnly=true;this.environment.add(wheel);
       }
@@ -251,7 +268,8 @@ export class BattleScene {
     }
   }
   private setRanges(s: SceneState) {
-    const signature = [s.battle.mission, s.selected, s.grid, s.healing, !!s.cue, ...s.move, '|', ...s.attack, '|', ...s.danger, '|', ...s.route.map(key)].join(';');
+    const tides = beaconTideRows(s.battle);
+    const signature = [s.battle.mission, tides.join(','), s.selected, s.grid, s.healing, !!s.cue, ...s.move, '|', ...s.attack, '|', ...s.danger, '|', ...s.route.map(key)].join(';');
     if (signature === this.rangeSignature) return; this.rangeSignature = signature;
     for (const obj of [...this.overlays.children]) {
       if (obj instanceof T.Mesh || obj instanceof T.LineSegments) { obj.geometry.dispose(); this.resources.delete(obj.geometry); (obj.material as T.Material).dispose(); this.resources.delete(obj.material as T.Material); }
@@ -274,6 +292,14 @@ export class BattleScene {
       const k = key({ x, y }), t = terrainAt(s.battle.mission, x, y), blocked = t === 'wall' || t === 'water';
       if (blocked) continue;
       const p = worldPoint({ x, y }), move = s.move.has(k), attack = s.attack.has(k) && !move, danger = s.danger.has(k);
+      if (t === 'bridge' && tides.includes(y)) {
+        const wash = new T.Mesh(this.own(new T.PlaneGeometry(1.98, 1.97)), this.own(new T.MeshBasicMaterial({
+          color: 0x049aaf, transparent: true, opacity: .62, depthWrite: false,
+        })));
+        wash.rotation.x = -Math.PI / 2;
+        wash.position.set(p.x, .025, p.z);
+        this.overlays.add(wash);
+      }
       const selected = s.battle.units.find(u => u.id === s.selected && u.x === x && u.y === y);
       const color = selected ? 0xf7e6a9 : move ? 0x39a9ff : attack ? s.healing ? 0x41eea3 : 0xff555a : danger ? 0xda51c4 : 0xfff2d3;
       if (move || attack || danger || selected) {
@@ -344,6 +370,15 @@ export class BattleScene {
       const crystal = this.environment.getObjectByName('device-crystal') as T.Mesh<T.OctahedronGeometry, T.MeshStandardMaterial> | undefined;
       if (crystal) { crystal.material.emissiveIntensity = s.battle.device ? 0 : .7; crystal.material.color.setHex(s.battle.device ? 0x899583 : 0x75dbe5); }
     }
+    if (s.battle.mission === 'beacon') {
+      const opened = s.battle.field?.opened ?? [];
+      for (const name of ['north', 'south', 'signal']) {
+        const lamp = this.environment.getObjectByName('lamp-' + name) as T.Mesh<T.BoxGeometry, T.MeshStandardMaterial>;
+        const lit = name === 'signal' ? opened.includes('north') && opened.includes('south') : opened.includes(name);
+        lamp.material.color.setHex(lit ? 0xffd477 : 0x2c565b);
+        lamp.material.emissiveIntensity = lit ? 1.4 : 0;
+      }
+    }
     this.setRanges(s);
     const cue = s.cue;
     const selected = s.battle.units.find(u => u.id === s.selected);
@@ -384,7 +419,7 @@ export class BattleScene {
         goalLook = originLook.clone().lerp(mid, blend); goalPosition = originPosition.clone().lerp(shot, blend);
         this.camera.fov = T.MathUtils.lerp(this.entryFov,42,blend); this.camera.updateProjectionMatrix();
         if (!s.reduced && ['strike','heal'].includes(cue.kind)) {
-          const emphasis = Math.sin(Math.PI*cue.progress) * (cue.mode==='skill'?.3:.12);
+          const emphasis = Math.sin(Math.PI*cue.progress) * (cue.mode==='skill'||cue.mode==='art'?.3:.12);
           goalPosition.lerp(mid,emphasis*.08);
         }
         if (cue.kind === 'strike' && !s.reduced && cue.progress >= cue.impact && cue.progress < cue.impact + .1) goalPosition.x += Math.sin((cue.progress-cue.impact) * 120) * (1-(cue.progress-cue.impact)/.1) * (cue.critical ? .1 : .025);
@@ -431,8 +466,8 @@ export class BattleScene {
             frame = cue.progress>=.9 ? wagon?0:16 : phase + (!wagon && away ? 4 : 0);
           }
         } else if (cue.kind === 'strike' || cue.kind === 'heal' || cue.kind === 'interact') {
-          frame = (cue.kind !== 'strike' || cue.mode === 'skill' ? 12 : 8) + Math.min(3, attackPose(cue));
-          if (!u.magic && u.range[0] <= 1 && cue.kind === 'strike') lunge = strikeTravel(cue) * (cue.mode==='skill'?.62:.48);
+          frame = (cue.kind !== 'strike' || cue.mode === 'skill' || cue.mode === 'art' ? 12 : 8) + Math.min(3, attackPose(cue));
+          if (!u.magic && u.range[0] <= 1 && cue.kind === 'strike' && (cue.mode !== 'art' || !usesProjectile(u,cue.mode))) lunge = strikeTravel(cue) * (cue.mode==='skill'||cue.mode==='art'?.62:.48);
         }
       }
       if (q && !mover) { const from = this.project(u), to = this.project(other!); flip = to.x < from.x ? -1 : 1; }

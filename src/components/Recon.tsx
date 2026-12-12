@@ -6,6 +6,8 @@ import { alive, distance, enemyPlan, key } from '../game/battle';
 import { gridLabel } from '../game/enemy-tactics';
 import type { Battle, Unit, Point } from '../game/types';
 import { Portrait } from './Portrait';
+import { EliteState } from './EliteState';
+import { eliteStance } from '../game/elites';
 import './recon.css';
 
 const notes: Record<Principal, string> = {
@@ -13,8 +15,29 @@ const notes: Record<Principal, string> = {
   courier: '持有密令。限时击退信使即可结束本战，无需清场。',
   north: '执掌北闸。击退后需派人复位闸台，赫敏可隔两格操作。',
   south: '执掌南闸。击退后仍需复位南闸，留意另一侧守军。',
+  fogmaster: '他会守住灯塔附近。派人牵制，等南北双灯都亮再靠近发信号，无需击退。',
   foreman: '先暖泵房时需击退监工并打开北阀。病舍线以南阀旁值守为先。',
 };
+function missionNote(battle: Battle, rank: Principal) {
+  const field = battle.field;
+  if (!field?.staged) return notes[rank];
+  if (rank === 'north' || rank === 'south') {
+    const gate = rank === 'north' ? '北闸' : '南闸';
+    return '击退守卫再复位' + gate + '。' +
+      (battle.reinforcements ? '' : '首闸复位会引来巡兵，最迟第 4 回合抵达。') +
+      '最后开闸者带水压表回 B5 一格内交表。';
+  }
+  if (rank === 'foreman') {
+    return '每轮可由一名相邻伙伴护送暖炉车前进至多 3 格。保全炉车，送至' +
+      (field.priority === 'ward' ? '南阀一格内，开阀并值守两轮。' : '北阀一格内，开阀并击退监工。');
+  }
+  if (rank === 'fogmaster') {
+    if (field.held) return '接应完成。在 M6 一格内发信号即可，无需击退守塔人。';
+    return (battle.reinforcements ? '' : '双灯齐亮会引来援军，最迟第 4 回合抵达。') +
+      '点亮双灯后，绞盘 J6 与灯塔 M6 一格内各留一人，守到敌方阶段结束再发信号。无需击退守塔人。';
+  }
+  return notes[rank];
+}
 type Section = 'all' | 'priority' | 'attack';
 export function Recon({ battle, onLocate }: { battle: Battle; onLocate: (unit: Unit) => void }) {
   const [filter, setFilter] = useState<Section>('all');
@@ -85,11 +108,11 @@ export function Recon({ battle, onLocate }: { battle: Battle; onLocate: (unit: U
                 {damage && (
                   <p className="recon-damage">
                     每击 {damage.damage} 点{damage.hits > 1 ? ' × ' + damage.hits : ''} · 命中 {damage.hit}% ·
-                    暴击 {damage.crit}%
+                    暴击 {damage.crit}%{damage.elite && ' · 已计入' + damage.elite}
                   </p>
                 )}
                 <p>{order.detail}</p>
-                {rank && <p className="recon-mission">{notes[rank]}</p>}
+                {rank && <p className="recon-mission">{missionNote(battle, rank)}</p>}
               </div>
               <button
                 type="button"
@@ -100,6 +123,7 @@ export function Recon({ battle, onLocate }: { battle: Battle; onLocate: (unit: U
                 <Crosshair size={16} />
                 定位
               </button>
+              <EliteState battle={battle} unit={u} />
             </article>
           );
         })}
@@ -122,7 +146,8 @@ export function predictedOrder(battle: Battle | null | undefined, unit: Unit | u
   )
     return;
   const { best, destination, intent, order } = enemyPlan(battle, unit);
-  return { unit, destination, intent, title: order.title, best };
+  const stance = eliteStance(battle, unit);
+  return { unit, destination, intent, title: stance ? order.title + ' · ' + stance.mark : order.title, best };
 }
 export type PredictedOrder = ReturnType<typeof predictedOrder>;
 type PinProps = { order: NonNullable<PredictedOrder> };

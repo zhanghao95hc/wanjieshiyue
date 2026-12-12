@@ -2,7 +2,7 @@ import * as T from 'three';
 import type { MissionId } from '../game/types';
 
 export function horizonUrl(mission: MissionId) {
-  const district = mission === 'foundry' ? 'salt' : mission === 'kiln' ? 'frost' : 'vale';
+  const district = mission === 'foundry' ? 'salt' : mission === 'kiln' ? 'frost' : mission === 'beacon' ? 'beacon' : 'vale';
   return '/assets/spatial/horizon-' + district + '.webp';
 }
 

@@ -8,7 +8,85 @@
   background:
     linear-gradient(0deg, #12212de6, transparent 75%),
     linear-gradient(90deg, #111e2880, transparent 60%),
-    url('/assets/expedition/dispatch.webp') center/cover;
+    var(--dispatch-room, url('/assets/expedition/dispatch.webp')) center/cover;
+}
+.expedition-camp[data-mission='beacon'] {
+  --dispatch-room: url('/assets/expedition/beacon-camp.webp');
+}
+.complete-screen[data-finale='beacon'] {
+  background: url('/assets/expedition/beacon-dawn.webp') center/cover;
+}
+.complete-screen[data-finale='beacon']::before {
+  background: radial-gradient(ellipse at center, #081f35e6, #102338b8 55%, #17283954 100%);
+}
+.harbor-roll {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  width: min(84vw, 610px);
+  margin: 27px auto 20px;
+  gap: clamp(4px, 1vw, 10px);
+  font-size: clamp(10px, 1.2vw, 14px);
+}
+.complete-screen .complete-panel .title-buttons {
+  max-width: 630px;
+}
+.complete-screen .complete-panel .title-buttons .button {
+  padding-inline: 12px;
+  white-space: nowrap;
+  min-width: max-content;
+}
+@media (max-width: 520px) {
+  .complete-screen .complete-panel .title-buttons .button {
+    flex-basis: 100%;
+  }
+}
+@media (min-width: 801px) {
+  .exp-dossier:has(.career-tree) .exp-student {
+    margin: 7px 0;
+  }
+  .exp-dossier:has(.career-tree) section > h3,
+  .exp-dossier .career-tree {
+    margin-top: 9px;
+  }
+  .exp-dossier:has(.career-tree) .exp-profile {
+    margin: 6px 0;
+  }
+  .exp-dossier .career-track button {
+    padding-block: 3px;
+  }
+}
+.harbor-roll .portrait {
+  display: block;
+  background: linear-gradient(#13273e75, #d2a75d36);
+  box-shadow: inset 0 0 0 1px #cba76e5e;
+  height: clamp(62px, 11vw, 119px);
+  width: 100%;
+  margin-bottom: 8px;
+  border-bottom: 2px solid #cbaa72;
+}
+.harbor-roll .portrait .sprite-art {
+  background-size: cover !important;
+  background-position: center top !important;
+}
+.complete-screen[data-finale='beacon'] .complete-panel {
+  max-width: 100%;
+  text-shadow: 0 1px 6px #12212d;
+}
+.world-marker.tide {
+  color: #d6f6ff;
+  background: #0d4958f2;
+  border: 1px solid #84d7e9;
+  letter-spacing: 0.12em;
+}
+.harbor-brief p {
+  margin: 6px 0;
+  line-height: 1.5;
+}
+.harbor-brief b {
+  color: #735731;
+}
+.expedition-camp[data-mission='beacon'] .exp-brief {
+  text-shadow: 0 2px 5px #121f2b;
 }
 .exp-brief {
   align-self: end;

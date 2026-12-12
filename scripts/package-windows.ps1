@@ -24,7 +24,9 @@ try {
     Copy-Item -LiteralPath 'docs/前四章伙伴名册.md' -Destination $stage
     Copy-Item -LiteralPath 'docs/0.9战役评审与优化方案.md' -Destination $stage
     Copy-Item -LiteralPath 'docs/0.10战术与养成更新.md','docs/0.10搭档支援.md','docs/0.10职业成长.md','docs/0.10敌方战术.md' -Destination $stage
-    Copy-Item -LiteralPath 'docs/潮痕工坊_章节起点.json' -Destination $stage
+    Copy-Item -LiteralPath 'docs/潮痕工坊_章节起点.json','docs/归航灯塔_章节起点.json' -Destination $stage
+    Copy-Item -LiteralPath 'docs/0.11归航灯塔.md','docs/0.11支援后续.md','docs/0.11职业战技.md' -Destination $stage
+    Copy-Item -LiteralPath 'docs/0.12远征新援.md','docs/0.12战役难度.md','docs/0.12精英机制.md','docs/0.12成长路线.md' -Destination $stage
     New-Item -ItemType Directory -Force -Path $output | Out-Null
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $zip = Join-Path $output "WorldsOath-$version-Windows.zip"

@@ -1,4 +1,4 @@
-import { HEROES } from './data';
+import { abilityFor } from './career-arts';
 import { areaChanges, attackSpeed, forecast, shieldPower } from './battle';
 import type { BattleCore, Mode, Unit } from './types';
 
@@ -9,7 +9,7 @@ export function projectCombat(b: BattleCore, actor: Unit, target: Unit, mode: Mo
     targetHp = target.hp,
     actorShield = actor.shield,
     targetShield = target.shield;
-  const signature = mode === 'skill' && actor.hero ? HEROES[actor.hero].signature : undefined;
+  const signature = abilityFor(actor, mode);
   const disarm = signature?.effect === 'disarm' && !target.magic;
   const area = f.hit > 0 ? areaChanges(b, target, signature?.tactic) : [];
   const strike = (own: boolean, label: string) => {
@@ -35,7 +35,7 @@ export function projectCombat(b: BattleCore, actor: Unit, target: Unit, mode: Mo
   };
   if (f.heal) {
     targetHp += f.damage;
-    targetShield = Math.max(target.shield, shieldPower(actor));
+    targetShield = Math.max(target.shield, shieldPower(actor, mode));
     actorHp = area.find((change) => change.unit.id === actor.id)?.hp ?? actorHp;
     if (actor.id === target.id) {
       actorHp = targetHp;
@@ -77,7 +77,7 @@ export function projectCombat(b: BattleCore, actor: Unit, target: Unit, mode: Mo
     lethalRisk: maximumCounter >= endurance,
     conditionalCounter,
     speedNote:
-      mode === 'skill'
+      mode !== 'attack'
         ? '战技不追击；普通攻击需攻速差≥4且剩余耐久≥2。'
         : f.hits === 2
           ? '我方攻速领先至少4点，可在反击后追击。'

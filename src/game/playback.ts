@@ -1,17 +1,26 @@
 import { equipmentLabel } from './actor-art';
 import { at, distance, key, passable } from './battle';
-import { HEROES } from './data';
-import type { ActionVisual, Battle, BattleAction, Point, Unit } from './types';
+import { abilityFor, hitStatus } from './career-arts';
+import type { ActionVisual, Battle, BattleAction, Mode, Point, Unit } from './types';
 
 export type EffectName = 'slash' | 'arrow' | 'arcane' | 'disarm' | 'root' | 'fire' | 'heal' | 'shield' | 'potion' | 'device' | 'loot' | 'portal';
 export interface PlaybackStep {
   id: string; kind: ActionVisual['kind'] | 'down' | 'spawn' | 'camera-in' | 'camera-out'; actor?: string; target?: string;
   duel?: { left: string; right: string };
-  mode?: 'attack' | 'skill'; label: string; detail: string; amount?: number;
+  mode?: Mode; label: string; detail: string; amount?: number;
   critical?: boolean; hit?: boolean; effect?: EffectName; path?: Point[];
   point?: Point; duration: number; impact: number; before: Battle; after: Battle;
 }
 export interface PlaybackCue extends PlaybackStep { progress: number }
+
+export function impactLabel(cue:PlaybackStep) {
+  const target = cue.after.units.find(u => u.id === cue.target);
+  if (!target) return '';
+  if (cue.kind === 'heal' && cue.effect === 'shield') return '护盾 ' + target.shield;
+  if (cue.kind !== 'strike' || !cue.hit) return '';
+  const actor = cue.before.units.find(u => u.id === cue.actor);
+  return actor ? hitStatus(abilityFor(actor,cue.mode ?? 'attack')?.effect,target) : '';
+}
 
 // The live region should announce the result on the same frame as HP changes.
 export function playbackCaption(cue: PlaybackCue | null, fallback: string) {
@@ -43,8 +52,8 @@ export function effectFor(actor: Unit, visual: ActionVisual): EffectName {
   if(visual.interaction==='valve') return 'device';
   if(visual.interaction==='rally') return visual.effect==='shield' ? 'shield' : 'heal';
   if (visual.kind === 'interact') return visual.interaction === 'device' ? 'device' : visual.interaction === 'cache' ? 'loot' : visual.interaction === 'exit' ? 'portal' : 'shield';
-  if (visual.mode === 'skill') {
-    const effect = actor.hero && HEROES[actor.hero].signature.effect;
+  if (visual.mode === 'skill' || visual.mode === 'art') {
+    const effect = abilityFor(actor,visual.mode)?.effect;
     if (effect === 'disarm' || effect === 'root') return effect;
     if (effect === 'burn') return 'fire';
   }
@@ -67,22 +76,39 @@ export function buildPlayback(before: Battle, next: Battle, action: BattleAction
     if (v.kind === 'move' && actor && a && v.from && v.to) {
       path = movementRoute(work, actor, v.from, v.to); a.x = v.to.x; a.y = v.to.y;
       a.escaped = next.units.find(u => u.id === a.id)?.escaped ?? a.escaped;
-      label += actor.side === 'neutral' ? ' · 车队前进' : ' · 移动'; duration = Math.max(440, (path.length - 1) * 180 + 160);
+      label += actor.id === 'heater' ? ' · 护送前进' : actor.side === 'neutral' ? ' · 车队前进' : ' · 移动'; duration = Math.max(440, (path.length - 1) * 180 + 160);
+      if (actor.id === 'heater' && after.field) after.field.pushed = next.turn;
     } else if (v.kind === 'strike' && actor) {
-      const skill = v.mode === 'skill' && actor.hero ? HEROES[actor.hero].signature.name : equipmentLabel(actor);
+      const skill = abilityFor(actor,v.mode ?? 'attack')?.name ?? equipmentLabel(actor);
       const phase = strikes++ === 0 ? '' : actor.id === primary ? '追击 · ' : strikes === 2 ? '反击 · ' : '反击追击 · ';
-      label = phase + actor.name + ' · ' + skill; duration = v.mode === 'skill' ? 1450 : 1150; effect = effectFor(actor, v);
+      label = phase + actor.name + ' · ' + skill; duration = v.mode === 'skill' || v.mode === 'art' ? 1450 : 1150; effect = effectFor(actor, v);
+    } else if (v.kind === 'heal' && target && next.mission === 'beacon' && (action.type === 'OPERATE' || action.type === 'ENEMY_STEP')) {
+      label += action.type === 'OPERATE' ? (v.effect === 'shield' ? ' · 北灯护佑' : ' · 南灯救护') : ' · 病舍接应';
+      duration = 360; effect = effectFor(target, v);
     } else if (v.kind === 'heal' && actor) {
-      label += ' · ' + (v.interaction === 'potion' ? '使用药剂' : actor.hero ? HEROES[actor.hero].signature.name : '援护');
+      label += ' · ' + (v.interaction === 'potion' ? '使用药剂' : abilityFor(actor,v.mode ?? 'skill')?.name ?? '援护');
       duration = 1550; effect = effectFor(actor, v);
     } else if (v.kind === 'damage') {
-      label = v.effect === 'burn' ? '灼烧伤害' : actor ? actor.name+' · 波及' : '桥面脉冲'; effect = v.effect === 'burn' ? 'fire' : 'root'; duration = 1000;
+      label = v.effect === 'burn' ? '灼烧伤害' : actor ? actor.name+' · 波及' : next.mission === 'beacon' ? '潮水漫桥' : '桥面脉冲'; effect = v.effect === 'burn' ? 'fire' : 'root'; duration = 1000;
     } else if (v.kind === 'interact' && actor) {
-      label += ' · ' + ({ device: '关闭调配器', cache: '取回药箱', escort: '护送车队', exit: '完成撤离', potion: '药剂', valve:'校验阀台', rally:'战团接应' }[v.interaction ?? 'cache']);
+      const harbor = next.mission === 'beacon' && action.type === 'OPERATE';
+      if (harbor) {
+        const node = action.node;
+        label += ' · ' + (node === 'rescue' ? '绞盘救援' : node === 'signal' ? '发出归航信号' : node === 'north' ? '点亮北引灯' : '点亮南引灯');
+        after.field?.opened.push(node);
+        if (node === 'rescue') after.cache = true;
+      } else if (action.type === 'OPERATE' && next.mission === 'foundry') {
+        label += ' · ' + (action.node === 'gauge' ? '交回水压表' : action.node === 'north' ? '复位北闸' : '复位南闸');
+        after.field = structuredClone(next.field);
+      } else label += ' · ' + ({ device: '关闭调配器', cache: '取回药箱', escort: '护送车队', exit: '完成撤离', potion: '药剂', valve:'校验阀台', rally:'战团接应' }[v.interaction ?? 'cache']);
       effect = effectFor(actor, v); duration = v.interaction === 'rally' ? 380 : v.interaction === 'exit' ? 1500 : 950;
       if (v.interaction === 'device') after.device = true;
       if (v.interaction === 'cache') after.cache = true;
     } else if (v.kind === 'wait') { label += ' · 待命'; duration = 440; }
+    if (a && v.mode === 'art' && (v.kind === 'strike' || v.kind === 'heal')) {
+      const spent = next.units.find(u => u.id === a.id);
+      if (spent) { a.artUses = spent.artUses; a.durability = spent.durability; }
+    }
     if (t && v.hp !== undefined) t.hp = v.hp;
     if (t && v.shield !== undefined) t.shield = v.shield;
     if (t && v.hit && t.hp > 0) {

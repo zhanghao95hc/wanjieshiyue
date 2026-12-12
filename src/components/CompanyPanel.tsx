@@ -1,25 +1,31 @@
 import { useState } from 'react';
 import { Check, HeartHandshake, RefreshCw, Search } from 'lucide-react';
 import { Portrait } from './Portrait';
+import { GrowthPreview } from './GrowthPreview';
 import { SupportStories } from './SupportStories';
 import { storyAnswer, storyChoice, supportStory } from '../game/support-stories';
+import { growthRoute, growthDirections } from '../game/growth';
 import { HEROES } from '../game/data';
+import { isHarborHero, specialtyText } from '../game/harbor-crews';
 import { WAVES, WORLDS, companyChapter, worldOf } from '../game/company';
 import { activeParty, chapterRoster } from '../game/expedition';
 import { displayName } from '../game/finale';
 import { heroUnit, attackSpeed, skillSummary, rangeFor } from '../game/battle';
+import { abilityFor, artSummary, CAREER_ARTS } from '../game/career-arts';
 import { catchUpCost, coaching, partnership, partnerBonus, rankNames } from '../game/partnership';
 import type { Campaign, CampaignAction, HeroId, Unit } from '../game/types';
 
 type Props = { state: Campaign; dispatch: (action: CampaignAction) => void; regroup?: boolean };
+const techniques = ['skill', 'art'] as const;
 const roles: Record<string, (u: Unit) => boolean> = {
   前排: (u) => u.def >= 12,
   远程: (u) =>
-    u.range[1] >= 3 || (HEROES[u.hero!].signature.kind === 'damage' && rangeFor(u, 'skill')[1] >= 3),
+    u.range[1] >= 3 ||
+    techniques.some((mode) => abilityFor(u, mode)?.kind === 'damage' && rangeFor(u, mode)[1] >= 3),
   术式: (u) => u.magic,
-  治疗: (u) => HEROES[u.hero!].signature.kind === 'heal',
-  控制: (u) => ['root', 'disarm'].includes(HEROES[u.hero!].signature.effect ?? ''),
-  群体: (u) => ['pulse', 'splash'].includes(HEROES[u.hero!].signature.tactic ?? ''),
+  治疗: (u) => techniques.some((mode) => abilityFor(u, mode)?.kind === 'heal'),
+  控制: (u) => techniques.some((mode) => ['root', 'disarm'].includes(abilityFor(u, mode)?.effect ?? '')),
+  群体: (u) => techniques.some((mode) => ['pulse', 'splash'].includes(abilityFor(u, mode)?.tactic ?? '')),
   机动: (u) => u.move >= 6,
 };
 function Stats({ unit, previous }: { unit: Unit; previous?: Unit }) {
@@ -136,7 +142,7 @@ export function PairPanel({ state, dispatch, regroup }: Props) {
 }
 export function CompanyPanel({ state, dispatch, regroup = false }: Props) {
   const [slot, setSlot] = useState(1);
-  const [filter, setFilter] = useState('本章报到');
+  const [selectedFilter, setFilter] = useState('本章报到');
   const [role, setRole] = useState('');
   const [query, setQuery] = useState('');
   const [inspected, inspect] = useState<HeroId | null>(null);
@@ -147,17 +153,36 @@ export function CompanyPanel({ state, dispatch, regroup = false }: Props) {
   const arrivals: HeroId[] = [...(WAVES[chapter - 1] ?? [])];
   if (chapter === 3) arrivals.push('liang', 'hermione');
   if (chapter === 4) arrivals.push('eve');
+  const filter = !arrivals.length && selectedFilter === '本章报到' ? '全部' : selectedFilter;
   const index = Math.min(slot, party.length),
     current = party[index];
   const candidates = roster.filter((id) => {
-    if (filter === '本章报到' ? !arrivals.includes(id) : filter !== '全部' && worldOf(id) !== filter)
+    if (
+      filter === '远征新援'
+        ? !isHarborHero(id)
+        : filter === '本章报到'
+          ? !arrivals.includes(id)
+          : filter !== '全部' && worldOf(id) !== filter
+    )
       return false;
     const h = HEROES[id];
-    if (role && !roles[role](heroUnit(id, 0, 0, state))) return false;
-    return [displayName(state, id), h.signature.name, h.role, h.weapon].some((value) =>
-      value.includes(query.trim()),
-    );
+    const unit = heroUnit(id, 0, 0, state);
+    const route = growthRoute(id).name;
+    if (role && (role.startsWith('growth-') ? role !== 'growth-' + route : !roles[role](unit))) return false;
+    return [
+      displayName(state, id),
+      h.signature.name,
+      h.role,
+      h.weapon,
+      unit.role,
+      worldOf(id),
+      route,
+      specialtyText(id),
+      h.signature.description,
+      abilityFor(unit, 'art')?.name ?? '',
+    ].some((value) => value.includes(query.trim()));
   });
+  if (filter === '本章报到') candidates.sort((a, b) => Number(isHarborHero(b)) - Number(isHarborHero(a)));
   const id =
     inspected && candidates.includes(inspected)
       ? inspected
@@ -226,7 +251,7 @@ export function CompanyPanel({ state, dispatch, regroup = false }: Props) {
               <Search size={14} />
               <input
                 aria-label="搜索姓名或战技"
-                placeholder="姓名或战技"
+                placeholder="姓名、阵营或战技"
                 value={query}
                 onChange={(e) => {
                   setQuery(e.target.value);
@@ -243,7 +268,12 @@ export function CompanyPanel({ state, dispatch, regroup = false }: Props) {
                 inspect(null);
               }}
             >
-              {['本章报到', '全部', ...WORLDS].map((f) => (
+              {[
+                ...(arrivals.length ? ['本章报到'] : []),
+                ...(chapter >= 3 ? ['远征新援'] : []),
+                '全部',
+                ...WORLDS,
+              ].map((f) => (
                 <option key={f}>{f}</option>
               ))}
             </select>
@@ -257,20 +287,39 @@ export function CompanyPanel({ state, dispatch, regroup = false }: Props) {
               }}
             >
               <option value="">全职责</option>
-              {Object.keys(roles).map((r) => (
-                <option key={r}>{r}</option>
-              ))}
+              <optgroup label="战斗职责">
+                {Object.keys(roles).map((r) => (
+                  <option key={r}>{r}</option>
+                ))}
+              </optgroup>
+              <optgroup label="成长方向">
+                {growthDirections.map((name) => (
+                  <option key={name} value={'growth-' + name}>
+                    {name}
+                  </option>
+                ))}
+              </optgroup>
             </select>
           </div>
           <div className="company-list" key={filter + role + query}>
             {candidates.map((who) => (
-              <button key={who} aria-pressed={id === who} onClick={() => inspect(who)}>
+              <button
+                key={who}
+                data-hero={who}
+                title={HEROES[who].quote}
+                aria-pressed={id === who}
+                onClick={() => inspect(who)}
+              >
                 <Portrait id={who} face />
                 <span>
                   <strong>{displayName(state, who)}</strong>
                   <small>{HEROES[who].role}</small>
                 </span>
-                {party.includes(who) && <em>在阵</em>}
+                {party.includes(who) ? (
+                  <em>在阵</em>
+                ) : isHarborHero(who) && arrivals.includes(who) ? (
+                  <em>新</em>
+                ) : null}
               </button>
             ))}
           </div>
@@ -302,9 +351,22 @@ export function CompanyPanel({ state, dispatch, regroup = false }: Props) {
                 </small>
               )}
               <Stats unit={u} previous={old} />
+              <GrowthPreview
+                state={state}
+                hero={id}
+                coachTo={!regroup && coach.eligible && !coach.used ? chapter : undefined}
+              />
               <p className="skill-copy">
-                <b>{hero.signature.name}</b>　{skillSummary(u)} <b>×{u.maxSkills}</b>
+                <b>
+                  {hero.signature.name} · 每战 {u.maxSkills} 次
+                </b>
+                　{skillSummary(u)}
               </p>
+              {u.career && (
+                <p className="skill-copy">
+                  <b>职业技 · {CAREER_ARTS[u.career].name}</b>　{artSummary(u.career, u.magic)}
+                </p>
+              )}
               {!regroup && coach.eligible && !coach.used && (
                 <button
                   className="coach-button"

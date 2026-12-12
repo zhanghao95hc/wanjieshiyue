@@ -1,6 +1,14 @@
 import { skillSummary, effectiveAid } from '../game/battle';
 import { Cross, Flag, Footprints, MoveUpRight, Sparkles, Swords, Timer, Undo2, Zap } from 'lucide-react';
-import { CORPS, fieldNodes, operable, rallyRecipients } from '../game/expedition';
+import {
+  CORPS,
+  fieldNodes,
+  operable,
+  rallyRecipients,
+  beaconAction,
+  rescueDeadline,
+} from '../game/expedition';
+import { abilityFor, artCost, artRange, artSummary, artUses } from '../game/career-arts';
 import { HEROES } from '../game/data';
 import {
   actionUsable,
@@ -29,11 +37,42 @@ export function UnitCommands({
   act: (action: BattleAction) => void;
 }) {
   const [confirmExit, setConfirmExit] = useState(false);
+  const [skipRescue, setSkipRescue] = useState<string | null>(null);
   if (!unit.hero) return null;
   const hero = HEROES[unit.hero],
     can = available(battle, unit) && !locked;
+  const signalKey = unit.id + '/' + battle.serial;
+  if (
+    skipRescue === signalKey &&
+    can &&
+    battle.mission === 'beacon' &&
+    !battle.cache &&
+    fieldNodes(battle).some((n) => n.id === 'signal' && operable(battle, unit, n))
+  )
+    return (
+      <div className="exit-confirm" role="group" aria-label="发信号前确认">
+        <p>
+          小艇还在礁石边。第 {rescueDeadline} 轮结束前可派人到中桥东侧 J6
+          操作绞盘。现在发信号将结束战斗，错过救援。
+        </p>
+        <button className="button full primary" onClick={() => setSkipRescue(null)}>
+          先去救援
+        </button>
+        <button className="text-button" onClick={() => act({ type: 'OPERATE', id: unit.id, node: 'signal' })}>
+          仍然发信号
+        </button>
+      </div>
+    );
   const attackTargets = battle.units.filter((target) => targetLegal(battle, unit, target, 'attack')).length;
   const [minSkill, maxSkill] = rangeFor(unit, 'skill');
+  const art = abilityFor(unit, 'art');
+  const artTargets =
+    art &&
+    battle.units.filter(
+      (target) =>
+        targetLegal(battle, unit, target, 'art') &&
+        (art.kind !== 'heal' || effectiveAid(battle, unit, target, 'art')),
+    ).length;
   const skillTargets = battle.units.filter(
     (target) =>
       targetLegal(battle, unit, target, 'skill') &&
@@ -77,11 +116,42 @@ export function UnitCommands({
         <span>
           {hero.signature.name}
           <small>
-            {minSkill === maxSkill ? minSkill : minSkill + '–' + maxSkill}格 · {unit.skills}/{unit.maxSkills}次 ·{' '}
+            {minSkill === maxSkill ? minSkill : minSkill + '–' + maxSkill}格 · {unit.skills}/{unit.maxSkills}
+            次 ·{' '}
             {hero.signature.kind === 'heal' && !skillTargets ? '暂无需要援护者' : skillTargets + '个可选目标'}
           </small>
         </span>
       </button>
+      {art && unit.career && (
+        <button
+          className="local-command art-command"
+          disabled={!can || !actionUsable(unit, 'art')}
+          onClick={() => choose('art')}
+          title={artSummary(unit.career, unit.magic)}
+        >
+          <Zap size={17} />
+          <span>
+            {art.name}{' '}
+            <em>
+              职业技 {artUses(unit)}/{art.uses}
+            </em>
+            <small>
+              {artRange(unit.career)} · {artCost(unit.career, unit.magic)}
+            </small>
+            <small>
+              {!artUses(unit)
+                ? '本战已使用'
+                : art.kind === 'damage' && !unit.magic && unit.disarm
+                  ? '缴械中'
+                  : !actionUsable(unit, 'art')
+                    ? unit.magic
+                      ? '术式次数不足'
+                      : '装备耐久不足'
+                    : art.description + ' · ' + (artTargets ? artTargets + '个目标' : '暂无目标')}
+            </small>
+          </span>
+        </button>
+      )}
       <div className="local-command-pair">
         <button
           className="local-command"
@@ -106,10 +176,17 @@ export function UnitCommands({
               <button
                 key={n.id}
                 className="local-command"
-                onClick={() => act({ type: 'OPERATE', id: unit.id, node: n.id })}
+                onClick={() => {
+                  if (n.id === 'signal' && !battle.cache && battle.turn <= rescueDeadline)
+                    setSkipRescue(signalKey);
+                  else act({ type: 'OPERATE', id: unit.id, node: n.id });
+                }}
               >
                 <Zap size={16} />
-                操作{n.name}
+                {battle.mission === 'beacon' ? beaconAction(battle, n)
+                  : n.id === 'heater' ? '护送暖炉车 · 最多3格'
+                  : n.id === 'gauge' ? '交回水压表'
+                  : '操作' + n.name}
               </button>
             ))}
           <button

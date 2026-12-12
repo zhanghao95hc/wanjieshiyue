@@ -1,4 +1,5 @@
 import { skillSummary, heroUnit } from '../game/battle';
+import { heatLegacy } from '../game/beacon-story';
 import { CompanyPanel } from './CompanyPanel';
 import { useState } from 'react';
 import { ArrowRight, Flag } from 'lucide-react';
@@ -10,6 +11,7 @@ import { trainingBenefit } from '../game/preparation';
 import type { Battalion, Campaign, CampaignAction, HeatPriority, HeroId } from '../game/types';
 import { Portrait } from './Portrait';
 import { CareerSelect } from './CareerSelect';
+import { GrowthPreview } from './GrowthPreview';
 import './expedition.css';
 
 export function ExpeditionCamp({
@@ -20,9 +22,10 @@ export function ExpeditionCamp({
   dispatch: (action: CampaignAction) => void;
 }) {
   const ex = state.expedition!;
+  const beacon = ex.mission === 'beacon';
   const foundry = ex.mission === 'foundry';
   const [tab, setTab] = useState<'编队' | '研修' | '调度'>('编队');
-  const [hero, setHero] = useState<HeroId>(foundry ? 'hermione' : 'eve');
+  const [hero, setHero] = useState<HeroId>(beacon ? 'shuodeng' : foundry ? 'hermione' : 'eve');
   const [talk, setTalk] = useState(false);
   const story = fieldStories[ex.mission],
     drill = ex.drills?.[ex.mission],
@@ -37,7 +40,7 @@ export function ExpeditionCamp({
       <div className="exp-conversation">
         <Story
           title={story.title}
-          background="/assets/expedition/dispatch.webp"
+          background={beacon ? '/assets/expedition/beacon-camp.webp' : '/assets/expedition/dispatch.webp'}
           lines={story.lines}
           position={state.storyProgress?.[storyId] ?? 0}
           onProgress={(index) => dispatch({ type: 'STORY_PROGRESS', id: storyId, index })}
@@ -54,20 +57,39 @@ export function ExpeditionCamp({
       </div>
     );
   return (
-    <main className="expedition-camp">
+    <main className="expedition-camp" data-mission={ex.mission}>
       <section className="exp-brief">
-        <small>{info.chapter}　／　盐湾远征</small>
+        <small>
+          {info.chapter}　／　{beacon ? '雾港夜航' : '盐湾远征'}
+        </small>
         <h1>{info.title}</h1>
         <p>
-          {foundry
-            ? '旧闸台的潮痕已经没过窗沿。赫敏带来了校验尺，诸葛亮展开两岸水路图。两人从今天起随队出战。'
-            : '水位退去，夜霜又至。伊芙背上药箱从断桥赶来。分汽站只剩一炉余火，两岸都在等你签下第一张供暖单。'}
+          {beacon
+            ? '雾里有船回了灯。阿芦认出了领港人的暗号，朔灯摊开潮汐表。赶在第五轮结束前拉起绞盘，礁石边的小艇就有救。'
+            : foundry
+              ? '旧闸台的潮痕已经没过窗沿。赫敏带来了校验尺，诸葛亮展开两岸水路图。两人从今天起随队出战。'
+              : '水位退去，夜霜又至。伊芙背上药箱从断桥赶来。分汽站只剩一炉余火，两岸都在等你签下第一张供暖单。'}
         </p>
         <div className="exp-objective">
           <Flag size={18} />
           <div>
-            <strong>{info.place}</strong>
-            <p>{foundry ? '击退南北两闸各自的执钥守卫，再派人到闸台复位。' : HEAT[ex.priority].task}</p>
+            <strong>
+              {info.place} · {state.difficulty === 'standard' ? '标准' : '故事'}
+            </strong>
+            <p>
+              {beacon
+                ? state.difficulty === 'standard'
+                  ? '点亮双灯后，派两人分别在绞盘 J6 与灯塔 M6 一格内守过同一敌方阶段，再靠近灯塔发信号。'
+                  : '分别点亮南北引灯，再到东岸灯塔发信号。调度页可查潮汐与首灯效果。'
+                : foundry
+                  ? state.difficulty === 'standard'
+                    ? '击退守卫并复位双闸，最后开闸者须带水压表回西岸 B5 交表。首闸开启后，桥口会出现巡兵。'
+                    : '击退南北两闸各自的执钥守卫，再派人到闸台复位。'
+                  : HEAT[ex.priority].task +
+                    (state.difficulty === 'standard'
+                      ? '另须从 B5 护送暖炉车至阀门一格内。每轮可推一次，车毁即败。'
+                      : '')}
+            </p>
           </div>
         </div>
         <div className="exp-talk">
@@ -79,7 +101,7 @@ export function ExpeditionCamp({
       </section>
       <section className="exp-dossier paper-panel">
         <header>
-          <small>盐湾调度室</small>
+          <small>{beacon ? '灯塔海图室' : '盐湾调度室'}</small>
           <h2>出征准备</h2>
         </header>
         <div className="exp-tabs" aria-label="筹备项目">
@@ -89,7 +111,7 @@ export function ExpeditionCamp({
             </button>
           ))}
         </div>
-        {tab === '编队' && <CompanyPanel state={state} dispatch={dispatch}/>}
+        {tab === '编队' && <CompanyPanel state={state} dispatch={dispatch} />}
         {tab === '研修' && (
           <section>
             <h3>
@@ -98,11 +120,15 @@ export function ExpeditionCamp({
             <label className="exp-student">
               指导对象
               <select value={hero} onChange={(e) => setHero(e.target.value as HeroId)}>
-                {([true,false] as const).map((trained) => (
+                {([true, false] as const).map((trained) => (
                   <optgroup key={String(trained)} label={trained ? '已受训 · 选择转职' : '未受训 · 选择指导'}>
-                    {ids.filter((id)=>state.taught.includes(id)===trained).map((id) => (
-                      <option key={id} value={id}>{displayName(state,id)}</option>
-                    ))}
+                    {ids
+                      .filter((id) => state.taught.includes(id) === trained)
+                      .map((id) => (
+                        <option key={id} value={id}>
+                          {displayName(state, id)}
+                        </option>
+                      ))}
                   </optgroup>
                 ))}
               </select>
@@ -114,6 +140,7 @@ export function ExpeditionCamp({
                 {skillSummary(student)} ×{student.maxSkills}
               </p>
             </div>
+            <GrowthPreview state={state} hero={hero} />
             {taught ? (
               <CareerSelect state={state} hero={hero} dispatch={dispatch} />
             ) : (
@@ -153,7 +180,26 @@ export function ExpeditionCamp({
                 </button>
               ))}
             </div>
-            {!foundry && (
+            {beacon && (
+              <div className="harbor-brief">
+                <h3>第四章 · {HEAT[ex.priority].name}</h3>
+                <p>{heatLegacy[ex.priority]}</p>
+                <h3>
+                  潮汐表 <small>每轮敌方行动后</small>
+                </h3>
+                <p>
+                  奇数轮南北桥涨潮，偶数轮中桥涨潮。潮伤 5
+                  点，先扣护盾。医护只救治存活者。点灯后同侧桥永久安全。
+                </p>
+                <p>
+                  <b>北灯先亮</b>　全队护盾补至至少 6 点
+                </p>
+                <p>
+                  <b>南灯先亮</b>　全队恢复 8 点生命
+                </p>
+              </div>
+            )}
+            {ex.mission === 'kiln' && (
               <>
                 <h3>供暖次序</h3>
                 <div className="exp-options">

@@ -83,6 +83,29 @@
   margin-top: 2px;
   font-size: 12px;
 }
+.career-track .career-art-name {
+  color: #835627;
+  line-height: 1.45;
+}
+.career-tree .career-art-readout {
+  border-left: 3px solid #977139;
+  padding: 5px 8px;
+  background: #96723c12;
+  color: #554323;
+}
+.unit-commands .local-command.art-command {
+  background: #32726636;
+  border-left: 2px solid #69ad99;
+}
+.unit-commands .art-command > svg,
+.unit-commands .art-command em {
+  color: #a5e1ca;
+  flex-shrink: 0;
+}
+.unit-commands .art-command small {
+  line-height: 1.45;
+  white-space: normal;
+}
 .large-text .career-tree :is(p, small, span) {
   font-size: 14px;
 }

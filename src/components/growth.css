@@ -1,0 +1,210 @@
+.growth-preview {
+  margin-block: 7px;
+  padding: 0;
+  border-block: 1px solid #a295704d;
+  background: #e0e5d56b;
+  font:
+    12px/1.55 'Microsoft YaHei',
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: #33453c;
+  min-width: 0;
+}
+.growth-preview > summary {
+  padding: 7px 9px;
+  cursor: pointer;
+  list-style: none;
+}
+.growth-preview > summary::-webkit-details-marker {
+  display: none;
+}
+.growth-preview > summary:hover {
+  background: #80947719;
+}
+.growth-preview > summary:focus-visible {
+  outline: 2px solid #976838;
+}
+.growth-preview[open] .growth-heading > svg {
+  transform: rotate(180deg);
+}
+.growth-heading,
+.growth-heading b,
+.growth-xp {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+.growth-preview .growth-heading b {
+  margin-right: auto;
+  color: #315c48;
+  font: 600 14px var(--serif);
+}
+.growth-xp {
+  color: #495d50;
+  font-size: 12px;
+}
+.growth-xp progress {
+  appearance: none;
+  background: #aea78655;
+  height: 5px;
+  border: 0;
+  width: clamp(35px, 5vw, 68px);
+  accent-color: #3d765c;
+}
+.growth-xp progress::-webkit-progress-bar {
+  background: transparent;
+}
+.growth-xp progress::-webkit-progress-value {
+  background: #3d765c;
+}
+.growth-xp progress::-moz-progress-bar {
+  background: #3d765c;
+}
+.growth-next {
+  display: block;
+  margin-top: 3px;
+  text-wrap: pretty;
+}
+.growth-preview .growth-next b,
+.growth-coach b {
+  color: #855825;
+  margin-right: 5px;
+}
+.growth-expanded {
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+  border-top: 1px dashed #a2957080;
+}
+.growth-preview .growth-values,
+.growth-preview .growth-cycle {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: center;
+}
+.growth-values > div,
+.growth-cycle li {
+  padding: 4px 0;
+  background: #fffcf48a;
+}
+.growth-values dd {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.growth-values em {
+  font-size: 12px;
+  color: #236346;
+  font-style: normal;
+  margin-left: 3px;
+}
+.growth-cycle b {
+  display: block;
+  color: #804f21;
+}
+.growth-coach {
+  margin-block: 5px;
+  color: #354b41;
+  font-size: 12px;
+  line-height: 1.65;
+}
+.report-details .growth-result.growth-record {
+  display: grid;
+  grid-template-columns: minmax(66px, 1fr) auto auto;
+  align-items: center;
+  gap: 3px 12px;
+  text-align: left;
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
+}
+.report-details .growth-result.growth-record > small {
+  grid-column: 1/-1;
+  color: #295b45;
+  line-height: 1.5;
+}
+.growth-record > small > b,
+.growth-record > span > b {
+  color: #825320;
+}
+.large-text :is(.growth-preview, .growth-coach, .growth-record, .growth-xp) {
+  font-size: 14px;
+}
+@media (max-width: 700px), (max-height: 760px) {
+  .report-paper:has(.growth-record) .report-seal {
+    width: 38px;
+    height: 38px;
+    margin-bottom: 5px;
+  }
+  .report-paper:has(.growth-record) .report-seal svg {
+    width: 22px;
+  }
+  .report-paper:has(.growth-record) .report-stats {
+    padding-block: 9px;
+    margin-block: 10px;
+  }
+  .report-paper:has(.growth-record) .report-details {
+    margin-bottom: 10px;
+  }
+  .report-paper:has(.growth-record) .report-details p {
+    margin-block: 6px;
+  }
+  .report-paper:has(.growth-record) .growth-record {
+    padding-block: 5px;
+  }
+}
+@media (max-width: 530px) {
+  .report-details .growth-result.growth-record {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .growth-record > .growth-xp {
+    grid-column: 1/-1;
+  }
+  .growth-record > .growth-xp progress {
+    flex: 1;
+  }
+  .growth-heading {
+    gap: 3px 5px;
+  }
+  .growth-heading progress {
+    width: 30px;
+  }
+  .roster-details:has(.growth-preview) {
+    display: block;
+  }
+  .roster-details:has(.growth-preview) > .portrait {
+    float: left;
+    width: 76px;
+    height: 100px;
+    margin: 0 14px 8px 0;
+  }
+  .roster-details .growth-preview {
+    clear: both;
+  }
+}
+@media (max-width: 339px) {
+  body:has(.camp-screen, .council-screen, .expedition-camp, .report-screen, .roster-view) {
+    min-width: 0;
+  }
+  .game-app:has(.growth-preview, .growth-record) .game-header nav button {
+    padding-inline: 6px;
+  }
+  .growth-heading progress {
+    width: 26px;
+  }
+  .camp-screen .teaching-panel:has(.growth-preview) {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .camp-screen .camp-depart {
+    gap: 8px;
+    padding-inline: 12px;
+  }
+  .camp-screen .camp-depart .button {
+    padding-inline: 11px;
+  }
+}

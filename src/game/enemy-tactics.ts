@@ -1,4 +1,4 @@
-import { fieldNodes } from './expedition';
+import { fieldNodes, guarded, relayPosts } from './expedition';
 import type { BattleCore, Point, Unit } from './types';
 
 type Distance = (a: Point, b: Point) => number;
@@ -60,6 +60,15 @@ export function enemyOrder(b: BattleCore, actor: Unit, distance: Distance): Enem
   }
   if (b.mission === 'foundry' && b.field) {
     if (actor.id.startsWith('keeper-')) return sentry;
+    const carrier = b.field.carrier && living(b.field.carrier);
+    if (carrier) {
+      return {
+        title: '拦截水压表',
+        detail: '优先阻拦携带水压表的' + carrier.name + '，封堵西岸交表路线。',
+        rally: carrier,
+        priority: (target) => target.id === carrier.id ? 6 : 0,
+      };
+    }
     if (['post1', 'post4', 'patrol0', 'patrol1'].includes(actor.id)) {
       const assigned = actor.id === 'post1' || actor.id === 'patrol1' ? 'south' : 'north';
       const remaining = fieldNodes(b).filter((node) => !b.field!.opened.includes(node.id));
@@ -67,6 +76,36 @@ export function enemyOrder(b: BattleCore, actor: Unit, distance: Distance): Enem
       if (gate)
         return protect(gate.id === assigned ? '守' + gate.name : '驰援' + gate.name, gate, gate.name, 3);
     }
+  }
+  if (b.mission === 'beacon' && b.field) {
+    const nodes = fieldNodes(b);
+    const north = nodes.find((n) => n.id === 'north')!;
+    const south = nodes.find((n) => n.id === 'south')!;
+    const tower = nodes.find((n) => n.id === 'signal')!;
+    const winch = nodes.find((n) => n.id === 'rescue')!;
+    if (relayPosts(b).length) {
+      const center = ['fogmaster', 'jetty', 'beacon-east-1'].includes(actor.id) ? winch : tower;
+      return {
+        ...protect('打断' + center.name + '接应', center, center.name, 3),
+        priority: (target) => distance(target, center) <= 1 ? 7 : 0,
+      };
+    }
+    if (actor.id === 'fogmaster') return protect('守塔', tower, tower.name, 2);
+    if (actor.id === 'jetty') {
+      if (!guarded(b, winch) && !b.cache) return protect('封锁绞盘', winch, winch.name, 2);
+      return protect('退守塔下', tower, tower.name, 2);
+    }
+    const patrol = actor.id.startsWith('beacon-east-');
+    const flank = actor.id === 'lookout' || actor.id === 'dockhand';
+    const assigned = ['beacon-north', 'lookout', 'beacon-east-1'].includes(actor.id) ? north : south;
+    const remaining = [north, south].filter((n) => !b.field!.opened.includes(n.id));
+    const lamp = remaining.includes(assigned) ? assigned : patrol ? remaining[0] : undefined;
+    if (lamp) {
+      const task = patrol ? '驰援' : flank ? '拦截' : '守';
+      const name = flank ? (lamp === north ? '北桥' : '南桥') : lamp.name;
+      return protect(task + name, flank ? { x: lamp.x - 1, y: lamp.y } : lamp, name, flank ? 3 : 1);
+    }
+    return protect('回防灯塔', tower, tower.name, 3);
   }
   if (b.mission === 'kiln' && b.field) {
     const valve = fieldNodes(b)[0];

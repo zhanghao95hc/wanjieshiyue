@@ -1,6 +1,6 @@
 import { RECRUITS, COMPANY_HEROES } from './company';
 import type { Campaign, CampEvent, DialogueLine, Hero, HeroId, MissionId, PortraitId, Terrain } from './types';
-import { sceneryBlocked } from './battlefield';
+import { channelTile, sceneryBlocked } from './battlefield';
 
 export const COLS = 14;
 export const ROWS = 10;
@@ -48,8 +48,13 @@ export const TERRAIN_LABEL: Record<Terrain, string> = { grass: '草地 · 移动
 export function terrainAt(mission: MissionId, x: number, y: number): Terrain {
   if (x < 0 || x >= COLS || y < 0 || y >= ROWS) return 'wall';
   if (sceneryBlocked(mission, x, y)) return 'wall';
+  const channel = channelTile(mission, x, y);
+  if (channel) return channel;
+  if (mission === 'beacon') {
+    if ([4,8,11].includes(x) && [3,7].includes(y)) return 'cover';
+    return 'stone';
+  }
   if (mission === 'foundry') {
-    if (x === 6 || x === 7) return [3,7].includes(y) ? 'bridge' : 'water';
     if ([3,9,11].includes(x) && [2,6].includes(y)) return 'cover';
     return 'stone';
   }
@@ -62,8 +67,6 @@ export function terrainAt(mission: MissionId, x: number, y: number): Terrain {
   if (mission !== 'bridge') {
     return 'stone';
   }
-  if ((x === 6 || x === 7) && y !== 4 && y !== 5) return 'water';
-  if ((y === 4 || y === 5) && (x === 6 || x === 7)) return 'bridge';
   if (y === 4 || y === 5) return 'road';
   if ([1, 2, 11, 12].includes(x) && [1, 2, 6, 7].includes(y)) return 'cover';
   return 'grass';
@@ -72,6 +75,7 @@ export function terrainAt(mission: MissionId, x: number, y: number): Terrain {
 export const MISSION_INFO = {
   foundry: { chapter:'续篇 · 第三章',title:'潮痕工坊',place:'盐湾 · 双闸泵房',objective:'复位北闸与南闸，保全队长',sub:'击退各闸守卫，靠近闸台操作。赫敏可隔两格校验；第4回合巡兵抵达。',image:'/assets/expedition/foundry.webp',limit:11 },
   kiln: { chapter:'续篇 · 第四章',title:'一炉两岸',place:'霜渡 · 分汽站',objective:'接通选定的供暖支线，保全队长',sub:'病舍线需在阀边连续值守两轮；泵房线需击退截流监工。',image:'/assets/expedition/kiln.webp',limit:10 },
+  beacon: { chapter:'续篇 · 第五章',title:'归航灯塔',place:'盐湾港 · 引航码头',objective:'点亮南北引灯，在灯塔发出归航信号，保全队长',sub:'奇数轮南北桥涨潮，偶数轮中桥涨潮，点灯可平息同侧潮水。第4回合东岸来援，第5回合结束前可操作绞盘救人。',image:'/assets/expedition/beacon.webp',limit:10 },
   training: { chapter: '序章 · 风起之前', title: '混编演习', place: '诸界学宫 · 训练庭', objective: '击退全部3名演习对手', sub: '持盾对手防御较高，试试破甲、魔法与缴械', image: '/assets/training.webp', limit: 12 },
   testimony: { chapter: '第二章 · 证人席', title: '庭前听证', place: '诸界学宫 · 听证庭', objective: '保护证人车与队长，守过第4次敌方阶段', sub: '也可在援军抵达后提前清场。第3回合东门增援，证人车可以接受援护。', image: '/assets/training.webp', limit: 4 },
   warrant: { chapter: '第二章 · 密令', title: '截下封缄', place: '诸界学宫 · 东门庭院', objective: '限时击退持令信使，保全队长', sub: '信使在东门等候换马。无需清场，回合用尽后密令将被带走。', image: '/assets/training.webp', limit: 5 },

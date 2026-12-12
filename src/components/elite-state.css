@@ -1,0 +1,95 @@
+.elite-badge,
+.elite-state {
+  --elite-ink: #735019;
+  --elite-mark: #ffe4a9;
+  --elite-paper: #ac751014;
+}
+:is(.elite-badge, .elite-state)[data-stance='danger'] {
+  --elite-ink: #842e1c;
+  --elite-mark: #ffe2b5;
+  --elite-paper: #b3492310;
+}
+:is(.elite-badge, .elite-state)[data-stance='window'] {
+  --elite-ink: #1d6052;
+  --elite-mark: #d6ffdc;
+  --elite-paper: #3c88671a;
+}
+.unit-token .elite-badge {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  top: -12%;
+  right: 82%;
+  writing-mode: vertical-rl;
+  line-height: 1.15;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  padding: 3px 1px 2px;
+  background: var(--elite-ink);
+  color: var(--elite-mark);
+  font: 700 11px/1.15 var(--serif);
+  border: 1px solid currentColor;
+  box-shadow: 0 1px 3px #1d120cb3;
+}
+.world-unit-anchor .elite-badge {
+  top: 0;
+  right: 95%;
+}
+.unit-token.retreating .elite-badge {
+  display: none;
+}
+.elite-state {
+  display: grid;
+  gap: 3px;
+  padding: 7px 9px;
+  margin: 7px 0;
+  border-left: 2px solid var(--elite-ink);
+  background: var(--elite-paper);
+  color: #33372c;
+  font: 12px/1.55 system-ui;
+  text-align: left;
+  letter-spacing: normal;
+  overflow-wrap: anywhere;
+}
+.elite-state strong {
+  color: var(--elite-ink);
+  font: 700 14px/1.5 var(--serif);
+}
+.elite-state b {
+  background: var(--elite-ink);
+  color: var(--elite-mark);
+  padding: 2px 4px;
+  margin-right: 6px;
+  font-size: 12px;
+}
+.elite-state small {
+  font-size: 12px;
+  color: #4a5343;
+}
+.elite-forecast strong {
+  font-size: 13px;
+}
+.action-popover .elite-forecast {
+  border-color: var(--elite-mark);
+  background: #ffffff0d;
+}
+.action-popover .elite-forecast strong {
+  color: var(--elite-mark);
+}
+.action-popover .elite-forecast small {
+  color: #d5e3d8;
+}
+.recon-row > .elite-state {
+  grid-column: 1 / -1;
+  margin-block: 0;
+  align-self: end;
+}
+@media (max-width: 700px) {
+  .unit-token .elite-badge {
+    font-size: 10px;
+    padding-inline: 2px;
+  }
+  .elite-forecast {
+    padding: 6px;
+  }
+}

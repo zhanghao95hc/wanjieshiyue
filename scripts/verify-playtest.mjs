@@ -35,9 +35,9 @@ server.listen(0, '127.0.0.1');
 server.unref();
 const { chromium } = require(process.env.PLAYWRIGHT_PATH || 'playwright'),
   assert = require('node:assert/strict');
-const folder = process.argv[3] || 'docs/qa/0.10.0';
+const folder = process.argv[3] || 'docs/qa/0.12.0';
 fs.mkdirSync(folder, { recursive: true });
-const screens = path.join(folder, '10-release-');
+const screens = path.join(folder, '12-release-');
 (async () => {
   const browser = await chromium.launch({
     channel: process.env.BROWSER_CHANNEL || 'msedge',
@@ -93,7 +93,10 @@ const screens = path.join(folder, '10-release-');
     await el('.exp-student select').selectOption('zhao');
     await el('[data-career="scholar"]').click();
     await el('[data-career="tactician"]').click();
-    assert.match(await el('.exp-dossier').innerText(), /军师\s*移动 5\s+攻速 10\s+战技 1–2 格 × 3/);
+    assert.match(
+      await el('.exp-dossier').innerText(),
+      /军师\s*移动 5\s+攻速 10\s+个人技 1–2 格 × 3\s+职业技 · 封阵\s+2–4格/,
+    );
     await snap('career');
     await mobile();
     await snap('career-mobile', true);
@@ -123,6 +126,7 @@ const screens = path.join(folder, '10-release-');
     await el('.recon nav button').nth(2).click();
     await snap('intel');
     assert.equal(await el('.recon-row').count(), 2);
+    assert.equal(await el('.recon-row .elite-state').count(), 2);
     await mobile();
     await snap('intel-mobile');
     await el('[data-enemy="keeper-north"] .recon-locate').click();
@@ -197,6 +201,203 @@ const screens = path.join(folder, '10-release-');
     await snap('webgl-mobile');
     const focus = await el('.selected[data-unit="keeper-south"]').boundingBox();
     assert.ok(focus && Math.abs(focus.x + focus.width / 2 - 195) < 32);
+    async function resetView() {
+      await desktop();
+      await page.evaluate(() =>
+        localStorage.setItem(
+          'worlds-oath.preferences.v1',
+          JSON.stringify({ flat: true, fast: true, reduced: true, audio: false }),
+        ),
+      );
+      await page.reload();
+    }
+    // Start from the public saves. Exercise real commands, including the charge after reload.
+    await resetView();
+    await importSave(path.join(pack, '潮痕工坊_章节起点.json'));
+    await button('研修').click();
+    await el('.exp-student select').selectOption('zhao');
+    await el('[data-career="warden"]').click();
+    await el('[data-career="marshal"]').click();
+    await snap('marshal');
+    await mobile();
+    await snap('marshal-mobile', true);
+    await desktop();
+    await el('.exp-dossier footer .button').click();
+    await el('.story-skip').click();
+    await el('.party-member:enabled').first().waitFor({ timeout: 40000 });
+    console.log(await el('.party-strip').innerText());
+    await el('[data-unit="zhao"] .token-select').first().press('Enter');
+    await el('.art-command').first().click();
+    await el('[data-unit="lan"] .token-select').first().press('Enter');
+    await el('.combat-forecast .button.primary').first().waitFor();
+    await snap('art');
+    await el('.combat-forecast .button.primary').first().click();
+    await wait(1950);
+    await snap('after-art');
+    await page.reload();
+    await button('继续旅程').click();
+    await el('.party-member:enabled').first().waitFor();
+    assert.match(await el('.party-member').nth(1).innerText(), /已行动/);
+    await page.reload();
+    await importSave(path.join(pack, '归航灯塔_章节起点.json'));
+    await snap('beacon-camp');
+    await button('调度').click();
+    await snap('beacon-prep');
+    await button('编队').click();
+    const newcomers = el('select[aria-label="伙伴名册"]');
+    await newcomers.selectOption({ label: '远征新援' });
+    assert.equal(await el('.company-list button').count(), 18);
+    const roles = el('select[aria-label="战斗职责"]');
+    await roles.selectOption({ label: '游击' });
+    assert.deepEqual(
+      await el('.company-list button').evaluateAll((list) => list.map((node) => node.dataset.hero).sort()),
+      ['ganning', 'suiyu'],
+    );
+    await roles.selectOption('');
+    await el('[data-hero="ganning"]').click();
+    assert.match(await el('.company-card').innerText(), /本轮位移至少三格/);
+    await el('.company-card .growth-preview summary').click();
+    await snap('ganning-growth', true);
+    await mobile();
+    await snap('ganning-mobile', true);
+    await desktop();
+    await newcomers.selectOption({ label: '全部' });
+    assert.equal(await el('.company-list button').count(), 51);
+    await el('.support-link').click();
+    await el('.vow-list button').filter({ hasText: '绳尾的红布' }).click();
+    await el('.vow-follow').click();
+    for (let i = 0; i < 3; i++) await el('.support-next').click();
+    await snap('beacon-reply');
+    await mobile();
+    await snap('beacon-reply-mobile');
+    await desktop();
+    await el('.vow-follow-choice').first().click();
+    await el('.vow-details').waitFor();
+    await page.reload();
+    await button('继续旅程').click();
+    await el('.exp-dossier footer .button').click();
+    await el('.story-skip').click();
+    await el('.party-member:enabled').first().waitFor({ timeout: 40000 });
+    await page.keyboard.press('Escape');
+    assert.match(await el('.objective-strip').innerText(), /分守两端/);
+    await snap('beacon-flat');
+    await mobile();
+    await snap('beacon-mobile');
+    await desktop();
+    await page.evaluate(() => {
+      let k = 'worlds-oath.preferences.v1';
+      localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k)), flat: false }));
+    });
+    await page.reload();
+    await button('继续旅程').click();
+    await el('[data-renderer="webgl"]').waitFor({ timeout: 30000 });
+    await el('.party-member:enabled').first().waitFor({ timeout: 45000 });
+    await page.keyboard.press('Escape');
+    await wait(1100);
+    await snap('beacon-spatial');
+    await resetView();
+    await button('继续旅程').click();
+    const ready = () => el('.party-member:enabled').first().waitFor({ timeout: 35000 });
+    const pick = async (id) => {
+      await ready();
+      await el('[data-unit="' + id + '"] .token-select')
+        .first()
+        .press('Enter');
+    };
+    const command = (label) => el('.local-command').filter({ hasText: label }).first().click();
+    const walk = async (id, cell) => {
+      console.log('walk', id, cell);
+      await pick(id);
+      await el('.unit-commands button').first().click();
+      await el('[data-cell="' + cell + '"].movable').press('Enter');
+      await el('.undo-command').first().waitFor();
+    };
+    const fight = async (target, skill = false) => {
+      await el(skill ? '.skill-command' : '.attack-command')
+        .first()
+        .click();
+      await el('[data-unit="' + target + '"] .token-select')
+        .first()
+        .press('Enter');
+      await el('.combat-forecast .button.primary').first().click();
+    };
+    await walk('hermione', '6,8');
+    await fight('dockhand');
+    await walk('shuodeng', '6,2');
+    await fight('lookout');
+    await walk('liang', '7,5');
+    await fight('lookout', true);
+    await walk('alu', '9,2');
+    await command('先亮北灯');
+    await walk('lan', '6,5');
+    await command('待命');
+    await walk('eve', '5,5');
+    await command('待命');
+    await ready();
+    await page.keyboard.press('e');
+    await el('.phase-label b').filter({ hasText: /^2/ }).waitFor({ timeout: 45000 });
+    await ready();
+    await walk('alu', '9,5');
+    await command('绞盘救援');
+    await walk('eve', '8,8');
+    await command('点亮南灯');
+    await walk('hermione', '8,7');
+    await fight('jetty');
+    await walk('lan', '10,6');
+    await fight('fogmaster');
+    await walk('liang', '12,5');
+    await snap('beacon-hold');
+    await command('待命');
+    await walk('shuodeng', '11,2');
+    await fight('beacon-north');
+    await ready();
+    await page.keyboard.press('e');
+    await el('.phase-label b').filter({ hasText: /^3/ }).waitFor({ timeout: 45000 });
+    await pick('liang');
+    await snap('beacon-signal');
+    await command('发出归航信号');
+    await button('查看战报').click();
+    assert.match(await el('.report-paper').innerText(), /小艇获救/);
+    await snap('beacon-report');
+    await button('翻开归航簿').click();
+    await el('.dialogue-next').click();
+    await snap('beacon-last');
+    await el('.story-skip').click();
+    await el('.complete-panel').waitFor();
+    await snap('beacon-finish');
+    assert.match(await el('.complete-panel').innerText(), /第七行/);
+    await page.reload();
+    await button('继续旅程').click();
+    await el('.complete-panel').waitFor();
+    await button('查看支援手记').click();
+    await el('.vow-archive details summary').first().click();
+    await el('.vow-ending').first().waitFor();
+    await el('.vow-ending').first().scrollIntoViewIfNeeded();
+    await snap('beacon-archive');
+    // Deploy the final wave using only the roster UI. Confirm the saved team is playable.
+    await resetView();
+    await importSave(path.join(pack, '归航灯塔_章节起点.json'));
+    await button('编队').click();
+    const relief = ['ganning', 'suiyu', 'yinsuo', 'yunxiao', 'freyr'];
+    for (const [i, id] of relief.entries()) {
+      await el('.company-slots button')
+        .nth(i + 1)
+        .click();
+      await el('[data-hero="' + id + '"]').click();
+      await el('.company-card .button.primary').click();
+    }
+    await snap('relief-party', true);
+    await el('.exp-dossier footer .button').click();
+    await el('.story-skip').click();
+    await ready();
+    await page.reload();
+    await button('继续旅程').click();
+    await ready();
+    for (const id of relief)
+      await el('[data-unit="' + id + '"] .token-select')
+        .first()
+        .waitFor();
+    await snap('relief-field');
     console.log('errors', errors);
     assert.equal(errors.length, 0);
   } catch (e) {

@@ -1,3 +1,4 @@
+import { harborRecruits, HARBOR_CREWS, specialtyText } from './harbor-crews';
 import type { Campaign, DialogueLine, Hero, HeroId, Skill, Stats } from './types';
 
 export const WORLDS = ['维兰', '巫师世界', '三国', '漫威', '封神', '北欧'] as const;
@@ -5,8 +6,9 @@ type World = (typeof WORLDS)[number];
 export const WAVES = [
   ['alu', 'neville', 'huang', 'clint', 'yang', 'eir'],
   ['guyan', 'ron', 'guanyu', 'sam', 'leizhen', 'skadi'],
-  ['lingcao', 'luna', 'sun', 'matt', 'tuxing', 'tyr'],
-  ['shuodeng', 'ginny', 'zhangfei', 'janet', 'jiang', 'thor'],
+  ['lingcao', 'luna', 'sun', 'matt', 'tuxing', 'tyr', ...HARBOR_CREWS[0]],
+  ['shuodeng', 'ginny', 'zhangfei', 'janet', 'jiang', 'thor', ...HARBOR_CREWS[1]],
+  HARBOR_CREWS[2],
 ] as const;
 export type RecruitId = (typeof WAVES)[number][number];
 export const RECRUITS = WAVES.flat();
@@ -27,11 +29,11 @@ const founders: Record<Exclude<HeroId, RecruitId>, World> = {
 export function worldOf(id: HeroId): World {
   if (!isRecruit(id)) return founders[id];
   const wave = WAVES.find((row) => (row as readonly string[]).includes(id))!;
-  return WORLDS[(wave as readonly string[]).indexOf(id)];
+  return WORLDS[(wave as readonly string[]).indexOf(id) % WORLDS.length];
 }
 
 export function companyChapter(c: Campaign): number {
-  if (c.expedition) return c.expedition.mission === 'kiln' ? 4 : 3;
+  if (c.expedition) return c.expedition.mission === 'beacon' ? 5 : c.expedition.mission === 'kiln' ? 4 : 3;
   if (c.route || c.stage === 'council') return 2;
   if (
     ['camp', 'bridgeIntro', 'outro', 'complete'].includes(c.stage) ||
@@ -81,7 +83,7 @@ const effectText: Record<NonNullable<Skill['effect']>, string> = {
   disarm: '命中后缴械，物理敌人无法反击或使用武器一次。',
   shield: '为目标补至至少4点护盾。',
 };
-type Recipe = {
+export type Recipe = {
   name: string;
   role: string;
   weapon: string;
@@ -98,6 +100,7 @@ type Recipe = {
   voice: string;
 };
 const recipes: Record<RecruitId, Recipe> = {
+  ...harborRecruits,
   alu: {
     name: '阿芦',
     role: '牵索跑船人',
@@ -461,6 +464,7 @@ function buildRecruit(id: RecruitId): Hero {
     r.heal ? `恢复目标${r.bonus}点生命。` : `攻击威力+${r.bonus}。`,
     r.effect && effectText[r.effect],
     r.tactic && extras[r.tactic],
+    specialtyText(id) && specialtyText(id) + '。',
   ]
     .filter(Boolean)
     .join('');
@@ -497,7 +501,7 @@ export const COMPANY_HEROES = Object.fromEntries(RECRUITS.map((id) => [id, build
 >;
 
 export function arrivalDialogue(c: Campaign, party: HeroId[]): DialogueLine[] {
-  if (!['bridgeIntro', 'finalIntro', 'foundryIntro', 'kilnIntro'].includes(c.stage)) return [];
+  if (!['bridgeIntro', 'finalIntro', 'foundryIntro', 'kilnIntro', 'beaconIntro'].includes(c.stage)) return [];
   const arrivals: readonly HeroId[] = WAVES[companyChapter(c) - 1] ?? [];
   return party
     .filter(isRecruit)

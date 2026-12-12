@@ -44,22 +44,26 @@ function chapter(n: number): Campaign {
     readFileSync(new URL('../docs/潮痕工坊_章节起点.json', import.meta.url), 'utf8'),
   )!;
   if (n === 3) return foundry;
+  if (n === 5)
+    return decodeSave(readFileSync(new URL('../docs/归航灯塔_章节起点.json', import.meta.url), 'utf8'))!;
   return step(
     { ...foundry, stage: 'report', result: { ...foundry.result!, mission: 'foundry' } },
     { type: 'REPORT_NEXT' },
   );
 }
 
-describe('前四章的共同名册', () => {
-  it('每个世界逐章报到，完成第四章前集齐六个世界各四位新人', () => {
-    expect(new Set(RECRUITS).size).toBe(24);
-    for (let i = 1; i <= 4; i++) {
+describe('五章共同名册', () => {
+  it('各世界补齐七名招募伙伴，旧档按当前章节追加入队', () => {
+    expect(new Set(RECRUITS).size).toBe(42);
+    for (let i = 1; i <= 5; i++) {
       const c = chapter(i),
         ids = chapterRoster(c);
-      expect(ids).toHaveLength([12, 18, 26, 33][i - 1]);
+      expect(ids).toHaveLength([12, 18, 32, 45, 51][i - 1]);
       expect(companyChapter(c)).toBe(i);
       for (const world of WORLDS)
-        expect(ids.filter((id) => RECRUITS.some((r) => r === id) && worldOf(id) === world)).toHaveLength(i);
+        expect(ids.filter((id) => RECRUITS.some((r) => r === id) && worldOf(id) === world)).toHaveLength(
+          [1, 2, 4, 6, 7][i - 1],
+        );
       expect(welcomeRecruits(c)).toBe(c);
       expect(decodeSave(encodeSave(c))).toEqual(c);
     }
@@ -138,7 +142,17 @@ describe('前四章的共同名册', () => {
         }
         if (sig.tactic === 'cleanse')
           expect([result.disarm, result.root, result.armorBreak, result.burn]).toEqual([0, 0, 0, 0]);
-        if (sig.tactic === 'siphon') expect(acted.hp).toBeGreaterThanOrEqual(u.hp);
+        if (sig.tactic === 'siphon') {
+          // A counterattack can take more HP than the strike just returned.
+          const hpLog = n.logs.find((l) => l.visual?.kind === 'heal' && l.visual.target === hero);
+          const gain = Math.min(8, target.hp - result.hp, u.maxHp - u.hp);
+          expect(hpLog?.amount).toBe(gain);
+          expect(hpLog?.visual?.hp).toBe(u.hp + gain);
+          const counters = n.logs.filter(
+            (l) => l.id > hpLog!.id && l.visual?.kind === 'strike' && l.visual.target === hero,
+          );
+          expect(acted.hp).toBe(counters.at(-1)?.visual?.hp ?? u.hp + gain);
+        }
         if (sig.tactic === 'brace')
           expect(n.logs.some((l) => l.visual?.target === hero && l.visual.shield === 6)).toBe(true);
         if (help) expect(result.hp).toBe(preview.targetHp);

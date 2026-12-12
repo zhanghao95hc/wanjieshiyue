@@ -27,7 +27,7 @@ export function expeditionPose(id:string, cue:PlaybackCue|null, art=id) {
   }
   if(cue.actor!==id) return 0;
   if(cue.kind==='move') return cue.progress>.92 ? 0 : 1+Math.floor(cue.progress*cue.duration/145)%2;
-  if(['strike','heal','interact'].includes(cue.kind)) return cue.progress<.3?4:cue.progress>.87?0:cue.mode==='skill'||cue.kind!=='strike'?6:5;
+  if(['strike','heal','interact'].includes(cue.kind)) return cue.progress<.3?4:cue.progress>.87?0:cue.mode==='skill'||cue.mode==='art'||cue.kind!=='strike'?6:5;
   return 0;
 }
 export const ANIMATION_URLS = [...ANIMATED_ACTORS, 'fx-impact', 'fx-support'].map(animationUrl);

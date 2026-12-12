@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, describe, it } from 'vitest';
 import { actorArt, actorBust, principal } from '../src/game/actor-art';
 import { animationUrl, expeditionPose, spatialActorUrl } from '../src/game/animation-assets';
+import { RECRUITS } from '../src/game/company';
 import { createBattle } from '../src/game/battle';
 import { newCampaign } from '../src/game/campaign';
 import { usesProjectile } from '../src/game/motion';
@@ -16,6 +17,10 @@ const actors = [
   ...createBattle(newCampaign(), 'bridge').units,
   ...createBattle(newCampaign(), 'warrant').units,
   ...foundry.units,
+  ...createBattle(
+    decodeSave(readFileSync(new URL('../docs/归航灯塔_章节起点.json', import.meta.url), 'utf8'))!,
+    'beacon',
+  ).units,
   ...createBattle({ ...camp, expedition: { ...camp.expedition!, mission: 'kiln', priority: 'pump' } }, 'kiln')
     .units,
 ];
@@ -45,6 +50,7 @@ describe('双视角的二维动作与旧档', () => {
     ['keeper-north', 'north'],
     ['keeper-south', 'south'],
     ['overseer', 'foreman'],
+    ['fogmaster', 'fogmaster'],
   ])('%s 使用专属图集与头像，不改存档兵种', (id, sheet) => {
     const u = actors.find((v) => v.id === id)!;
     const portrait = u.portrait;
@@ -63,8 +69,14 @@ describe('双视角的二维动作与旧档', () => {
     expect(animationUrl(actorArt(soldier))).toBe('/assets/animations/mage.webp');
     expect(spatialActorUrl(actorArt(soldier))).toBe('/assets/spatial/mage.webp');
   });
-  it.each(['huang', 'guanyu', 'lingcao'])('%s 的新图集和两步行走', (id) => {
+  it.each(RECRUITS)('%s 的新图集和两步行走', (id) => {
     expect(animationUrl(id)).toBe(spatialActorUrl(id));
+    expect(animationUrl(id)).toMatch(/^\/assets\/actors-v1[012]\//);
+    const hit = { ...cue, actor: id, mode: 'art' as const };
+    const frames = Array.from({ length: 100 }, (_, i) => expeditionPose(id, { ...hit, progress: i / 100 }));
+    expect([...new Set(frames)]).toEqual([0, 4, 5, 6]);
+    expect(expeditionPose(id, { ...hit, target: id, kind: 'damage' })).toBe(3);
+    expect(expeditionPose(id, { ...hit, target: id, kind: 'down' })).toBe(7);
     expect(webp(animationUrl(id))).toEqual([1536, 768]);
     expect(
       [0, 90, 180, 270, 990].map((t) =>
@@ -107,10 +119,10 @@ describe('交战视角与结算时间', () => {
       expect(playbackCaption(null, '上一条')).toBe('上一条');
     },
   );
-  it('不同场地分别加载山谷、盐湾和分汽站，退回棋盘时隐藏远景', () => {
-    const files = ['training', 'bridge', 'warrant', 'testimony', 'foundry', 'kiln'] as const;
+  it('不同场地分别加载山谷、盐湾、分汽站和雾港，退回棋盘时隐藏远景', () => {
+    const files = ['training', 'bridge', 'warrant', 'testimony', 'foundry', 'kiln', 'beacon'] as const;
     const urls = new Set(files.map(horizonUrl));
-    expect(urls.size).toBe(3);
+    expect(urls.size).toBe(4);
     for (const url of urls)
       expect(
         readFileSync(new URL('../public' + url, import.meta.url))

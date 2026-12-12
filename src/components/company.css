@@ -369,9 +369,11 @@
   border: 1px solid #beb597;
 }
 .candidate .portrait:not(.company-portrait) .sprite-art {
-  height: 155%;
+  height: 150%;
   width: 100%;
-  top: -6%;
+  top: 0;
+  left: 0;
+  background-position: center top !important;
   position: absolute;
   left: 0;
 }
@@ -566,34 +568,40 @@
   }
   .company-card {
     display: grid;
-    grid-template-columns: 1fr;
-    position: relative;
-    min-height: 150px;
-    padding-left: 26%;
+    grid-template-columns: 21% minmax(0, 1fr);
+    grid-template-areas:
+      'portrait identity'
+      'portrait comparison'
+      'portrait stats';
+    column-gap: 12px;
+  }
+  .company-card > * {
+    grid-column: 1/-1;
+  }
+  .company-card > .compare-hint {
+    grid-area: comparison;
+  }
+  .company-card > .compare-grid {
+    grid-area: stats;
   }
   .company-card .candidate > .portrait {
-    position: absolute;
-    left: 0;
-    bottom: 0;
-    top: 8px;
-    width: 24%;
+    grid-area: portrait;
+    width: 100%;
+    align-self: stretch;
     height: auto;
+    min-height: 80px;
+    max-height: 130px;
     overflow: hidden;
   }
-  .candidate .portrait .sprite-art {
+  .candidate .portrait.company-portrait .sprite-art {
     background-size: cover !important;
     background-position: center top !important;
   }
-  .candidate .portrait:not(.company-portrait) .sprite-art {
-    height: 120%;
-    width: 120%;
-    left: -10%;
-    top: -5%;
-  }
   .company-card .candidate {
-    gap: 12px;
+    display: contents;
   }
   .company-card .candidate > div {
+    grid-area: identity;
     display: flex;
     gap: 10px;
     align-items: baseline;

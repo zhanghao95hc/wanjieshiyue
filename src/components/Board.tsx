@@ -1,9 +1,11 @@
 import { OrderPins, type PredictedOrder } from './Recon';
 import { principal } from '../game/actor-art';
-import { fieldNodes } from '../game/expedition';
+import { EliteBadge } from './EliteState';
+import { fieldNodes, fieldMarker, beaconTideRows } from '../game/expedition';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Cross, Radio, ShieldAlert } from 'lucide-react';
-import { COLS, HEROES, ROWS, TERRAIN_LABEL, terrainAt } from '../game/data';
+import { COLS, ROWS, TERRAIN_LABEL, terrainAt } from '../game/data';
+import { isAid } from '../game/career-arts';
 import { alive, at, available, key, targetLegal, threatCells, pulseTurn, reinforcementTurn } from '../game/battle';
 import type { Battle, BattleAction, BattleIntent, Mode, Point, Unit } from '../game/types';
 import { AnimatedUnitArt, CombatEffects } from './CombatAnimation';
@@ -28,6 +30,7 @@ const Token = memo(function Token({ unit, selected, target, battle, onSelect, ca
     <span className="unit-ring" /><AnimatedUnitArt unit={unit} cue={cue} facing={facing} />
     <button className="token-select" tabIndex={-1} style={{ left: `${(1 - BATTLEFIELDS[battle.mission].cellSize / BATTLEFIELDS[battle.mission].tokenSize) * 50}%`, top: `${(.78 - BATTLEFIELDS[battle.mission].cellSize / BATTLEFIELDS[battle.mission].tokenSize / 2) * 100}%`, width: `${BATTLEFIELDS[battle.mission].cellSize / BATTLEFIELDS[battle.mission].tokenSize * 100}%`, height: `${BATTLEFIELDS[battle.mission].cellSize / BATTLEFIELDS[battle.mission].tokenSize * 100}%`, right: 'auto', bottom: 'auto' }} aria-label={`选择${unit.name}`} onClick={() => onSelect({ x: unit.x, y: unit.y })} disabled={!!cue} />
     <span className="unit-name">{unit.name}</span>
+    <EliteBadge battle={battle} unit={unit}/>
     <span className="mini-hp"><i style={{ width: `${unit.hp / unit.maxHp * 100}%`, background: unit.hp < unit.maxHp * 0.3 ? '#e1a070' : undefined }} /></span>
     <span className="unit-status">{unit.disarm ? <b>缴</b> : null}{unit.root ? <b>定</b> : null}{unit.burn ? <b>灼</b> : null}{unit.armorBreak ? <b>破</b> : null}{unit.shield ? <b className="shield-status">盾{unit.shield}</b> : null}</span>
   </div>;
@@ -46,6 +49,8 @@ export function Board({ battle, order, locate, selected, target, mode, intent, c
       root.scrollBy({ left: a.left + a.width / 2 - r.left - r.width / 2, top: a.top + a.height / 2 - r.top - r.height / 2 });
   }, [locate,selected, cue?.id, cue?.kind === 'move' ? Math.floor(cue.progress * 10) : 0]);
   const nodes = fieldNodes(battle);
+  const tides = beaconTideRows(battle);
+  const marker = (n: typeof nodes[number]) => fieldMarker(battle,n);
   const unit = battle.units.find(u => u.id === selected);
   const { move, attack } = useMemo(() => displayedRanges(battle, locked ? undefined : unit, intent), [battle, unit, intent, locked]);
   const danger = useMemo(() => {
@@ -53,21 +58,21 @@ export function Board({ battle, order, locate, selected, target, mode, intent, c
     if (unit?.side === 'enemy' && alive(unit)) actionRange(battle, unit, 'attack', true).forEach(cell => cells.add(cell));
     return cells;
   }, [battle, unit, threat]);
-  const healing = intent === 'skill' && unit?.hero && HEROES[unit.hero].signature.kind === 'heal';
+  const healing = unit && intent !== 'move' && isAid(unit,intent);
   const cells = [];
   for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
     const p = { x, y }, k = key(p), occupant = at(battle, p), terrain = terrainAt(battle.mission, x, y);
     const canTarget = intent !== 'move' && unit && occupant && available(battle, unit) && targetLegal(battle, unit, occupant, mode);
     const inRange = attack.has(k) && !move.has(k) && (!occupant || (healing ? occupant.side !== 'enemy' : occupant.side === 'enemy'));
-    const hazard = battle.mission === 'bridge' && !battle.device && battle.turn >= pulseTurn(battle) - 1 && terrain === 'bridge';
+    const hazard = (terrain === 'bridge' && tides.includes(y)) || battle.mission === 'bridge' && !battle.device && battle.turn >= pulseTurn(battle) - 1 && terrain === 'bridge';
     const blocked = terrain === 'water' || terrain === 'wall';
     cells.push(<button key={k} type="button" tabIndex={focusCell === k ? 0 : -1} className={`map-cell ${terrain === 'cover' ? 'cover-cell' : ''} ${blocked ? 'scenery-cell' : ''} ${grid && !blocked ? 'show-grid' : ''} ${move.has(k) ? 'movable' : ''} ${danger.has(k) ? 'threatened' : ''} ${inRange && !blocked ? healing ? 'heal-range' : 'attack-range' : ''} ${canTarget ? healing ? 'valid-heal-target' : 'valid-target' : ''} ${occupant?.id === selected ? 'selected-cell' : ''} ${hazard ? 'hazard-cell' : ''}`}
-      aria-label={`${String.fromCharCode(65 + x)}${y + 1} ${nodes.find(n=>n.x===p.x&&n.y===p.y)?.name ?? ''} ${occupant ? `${occupant.name} ${occupant.hp}/${occupant.maxHp}生命` : TERRAIN_LABEL[terrain]}${move.has(k) ? ' 可移动' : inRange ? healing ? ' 援护范围' : ' 攻击范围' : ''}${danger.has(k) ? ' 敌方威胁' : ''}`}
+      aria-label={`${String.fromCharCode(65 + x)}${y + 1} ${nodes.filter(n=>n.x===p.x&&n.y===p.y).map(marker).join('')}${tides.includes(p.y) && (p.x===6 || p.x===7) ? ' 本轮涨潮' : ''} ${occupant ? `${occupant.name} ${occupant.hp}/${occupant.maxHp}生命` : TERRAIN_LABEL[terrain]}${move.has(k) ? ' 可移动' : inRange ? healing ? ' 援护范围' : ' 攻击范围' : ''}${danger.has(k) ? ' 敌方威胁' : ''}`}
       data-cell={k} data-occupant={occupant?.id ?? ''} onClick={() => onCell(p)} onMouseEnter={() => onHover(p)} onFocus={() => { setFocusCell(k); onHover(p); }}
       onKeyDown={e => { const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!dir) return; e.preventDefault(); document.querySelector<HTMLButtonElement>(`[data-cell="${Math.max(0, Math.min(COLS - 1, x + dir[0]))},${Math.max(0, Math.min(ROWS - 1, y + dir[1]))}"]`)?.focus(); }}>
       {canTarget ? <span className="target-corners" /> : null}
       {canTarget ? <span className="target-badge">{healing ? '援护' : '目标'}</span> : null}
-      {hazard ? <span className="hazard-badge" title="桥面脉冲危险">!</span> : null}
+      {hazard ? <span className="hazard-badge" title={battle.mission==='beacon'?'本轮涨潮':'桥面脉冲危险'}>{battle.mission==='beacon'?'潮':'!'}</span> : null}
       {terrain === 'cover' ? <span className="cover-badge" aria-hidden="true">掩</span> : null}
       <span className="cell-coordinate">{String.fromCharCode(65 + x)}{y + 1}</span>
     </button>);
@@ -77,7 +82,7 @@ export function Board({ battle, order, locate, selected, target, mode, intent, c
       <BoardBackdrop mission={battle.mission} />
       {order && <OrderPins order={order} mission={battle.mission}/> }
       <div className="map-grid board-grid" style={gridStyle(battle.mission)}>{cells}</div>
-      {battle.field && <div className="objective-markers" aria-hidden="true">{nodes.map(n=><div key={n.id} className="objective-marker device-marker" style={cellStyle(battle.mission,n)}><Radio/><span>{battle.field!.opened.includes(n.id)?'✓ ':''}{n.name}</span></div>)}</div>}
+      {battle.field && <div className="objective-markers" aria-hidden="true">{nodes.map(n=><div key={n.id} className="objective-marker device-marker" style={cellStyle(battle.mission,n)}><Radio/><span>{marker(n)}</span></div>)}</div>}
       {battle.mission === 'testimony' && !battle.reinforcements && <div className="objective-markers" aria-hidden="true"><span className="reinforcement-mark" style={cellStyle(battle.mission, { x: 12, y: 3 })}>东门 · 第3回合来援</span></div>}
       {battle.mission === 'bridge' ? <div className="objective-markers" aria-hidden="true">
         <div className={`objective-marker device-marker ${battle.device ? 'completed' : ''}`} style={cellStyle(battle.mission, { x: 10, y: 2 })}><Radio /><span>{battle.device ? '已关闭' : '调配器'}</span></div>

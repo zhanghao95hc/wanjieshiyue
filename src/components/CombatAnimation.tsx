@@ -1,5 +1,6 @@
 import { actorArt } from '../game/actor-art';
 import { usesProjectile } from '../game/motion';
+import { impactLabel } from '../game/playback';
 import { expeditionActor,expeditionPose } from '../game/animation-assets';
 import { useEffect, useState } from 'react';
 import type { CSSProperties } from 'react';
@@ -12,7 +13,7 @@ import { Portrait } from './Portrait';
 const clamp = (n: number) => Math.max(0, Math.min(.999, n));
 const loaded = new Map<string, Promise<void>>();
 export function useAnimationAssets(battle: Battle | null) {
-  const key = battle ? [...new Set([...battle.units.map(actorArt), ...(['bridge','testimony','foundry'].includes(battle.mission) ? ['bandit', 'archer'] : []), 'fx-impact', 'fx-support'])].sort().join('|') : '';
+  const key = battle ? [...new Set([...battle.units.map(actorArt), ...(['bridge','testimony','foundry','beacon'].includes(battle.mission) ? ['bandit', 'archer'] : []), 'fx-impact', 'fx-support'])].sort().join('|') : '';
   const [state, setState] = useState<{ key: string; status: 'loading' | 'ready' | 'error' }>({ key: '', status: 'ready' });
   const [attempt, retry] = useState(0);
   useEffect(() => {
@@ -47,7 +48,7 @@ export function AnimatedUnitArt({ unit, cue, facing }: { unit: Unit; cue: Playba
   const actor = cue?.actor === unit.id, target = cue?.target === unit.id;
   if (cue && actor) {
     if (cue.kind === 'move') frame = Math.floor(cue.progress * cue.duration / 105) % 6;
-    else if (cue.kind === 'strike') frame = (cue.mode === 'skill' ? 12 : 6) + Math.floor(clamp(cue.progress / .88) * 6);
+    else if (cue.kind === 'strike') frame = (cue.mode === 'skill' || cue.mode === 'art' ? 12 : 6) + Math.floor(clamp(cue.progress / .88) * 6);
     else if (cue.kind === 'heal' || cue.kind === 'interact') frame = 12 + Math.floor(clamp(cue.progress) * 6);
     else if (cue.kind === 'wait') frame = cue.progress < .5 ? 10 : 11;
   }
@@ -74,6 +75,7 @@ export function CombatEffects({ battle, cue }: { battle: Battle; cue: PlaybackCu
   let point = recipient, frame = Math.floor(clamp((cue.progress - .2) / .8) * 6), visible = cue.progress >= .2;
   const projectile = cue.kind === 'strike' && actor && target && usesProjectile(actor, cue.mode);
   const groundImpact = cue.mode === 'skill' && actor?.hero === 'natasha';
+  const status = impactLabel(cue);
   if (projectile && actor && target) {
     const t = Math.max(0, Math.min(1, (cue.progress - .22) / (cue.impact - .22)));
     point = { x: actor.x + (target.x - actor.x) * t, y: actor.y + (target.y - actor.y) * t };
@@ -88,7 +90,7 @@ export function CombatEffects({ battle, cue }: { battle: Battle; cue: PlaybackCu
       style={{ ...centreStyle(battle, point, (cue.effect === 'potion' ? 112 : cue.kind === 'interact' ? 180 : cue.critical ? 250 : 202) * 224 / 192), backgroundImage: `url(${animationUrl(fx.sheet)})`, backgroundSize: '600% 600%', backgroundPosition: `${frame * 20}% ${fx.row * 20}%`, transform: `translate(-50%,-50%)${projectile && actor && target && target.x < actor.x ? ' scaleX(-1)' : ''}`, opacity: cue.progress > .88 ? (1 - cue.progress) / .12 : 1 }} aria-hidden="true" /> : null}
     {target && cue.progress >= cue.impact && ['strike', 'heal', 'damage'].includes(cue.kind) ? <span className={`action-result ${cue.kind === 'heal' ? 'healing' : ''} ${cue.critical ? 'critical-result' : ''}`} style={{ ...centreStyle(battle, target, 120), marginTop: `${-(cue.progress - cue.impact) * 28}px` }}>
       {cue.hit === false ? '闪避' : cue.kind === 'heal' ? `+${cue.amount ?? 0}` : `${cue.critical ? '暴击 ' : '−'}${cue.amount ?? 0}`}
-      {cue.effect === 'shield' ? <small>护盾 {target.shield}</small> : cue.hit && ['disarm', 'root', 'fire'].includes(cue.effect ?? '') && cue.mode === 'skill' ? <small>{cue.effect === 'disarm' && !target.magic ? '缴械' : cue.effect === 'root' ? '定身' : cue.effect === 'fire' ? '灼烧' : ''}</small> : null}
+      {status ? <small>{status}</small> : null}
     </span> : null}
   </>;
 }

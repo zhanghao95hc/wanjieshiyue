@@ -8,5 +8,5 @@ export const PREPARATIONS: Record<Preparation, { name: string; gold: number; sup
 };
 export const prepared = (c: Campaign): Preparation[] => [...new Set([...(c.preparations ?? []), ...(c.restock ? ['medicine' as const] : [])])];
 export function trainingBenefit(hero: HeroId, focus: 'attack' | 'guard') {
-  return focus === 'attack' ? HEROES[hero].signature.kind === 'heal' ? '普通攻击+2' : '攻击+2；伤害战技额外威力+2' : HEROES[hero].signature.kind === 'heal' ? '生命+4、双防+1；援护恢复+4、护盾+4' : '生命+4、双防+1；个人战技次数+1';
+  return focus === 'attack' ? HEROES[hero].signature.kind === 'heal' ? '攻击+2' : '攻击+2，个人战技额外威力+2' : HEROES[hero].signature.kind === 'heal' ? '生命+4、双防+1，个人援护恢复+4、护盾+4' : '生命+4、双防+1，个人战技次数+1';
 }

@@ -1,7 +1,8 @@
 import { ArrowLeft, Heart, Shield, Sparkles, Swords } from 'lucide-react';
-import { HEROES } from '../game/data';
-import { available, effectiveAid, terrainBonus } from '../game/battle';
+import { abilityFor, artCost, artRange, artUses } from '../game/career-arts';
+import { available, effectiveAid, targetLegal, terrainBonus } from '../game/battle';
 import { projectCombat } from '../game/combat-projection';
+import { EliteForecast } from './EliteState';
 import type { Battle, BattleAction, Mode, Unit } from '../game/types';
 
 export function CombatPreview({
@@ -23,9 +24,9 @@ export function CombatPreview({
 }) {
   const projection = projectCombat(battle, unit, target, mode),
     { f } = projection,
-    hero = unit.hero ? HEROES[unit.hero] : null;
+    ability = abilityFor(unit, mode);
   const { possibleCounter: counter, conditionalCounter: conditional } = projection;
-  const ineffective = f.heal && !effectiveAid(battle, unit, target);
+  const ineffective = f.heal && !effectiveAid(battle, unit, target, mode);
   return (
     <div className="combat-forecast">
       <div className="forecast-scroll">
@@ -37,7 +38,7 @@ export function CombatPreview({
         <div className="prediction-opponents">
           <span>
             {unit.name}
-            <small>{mode === 'skill' ? hero?.signature.name : unit.weapon}</small>
+            <small>{ability?.name ?? unit.weapon}</small>
           </span>
           {f.heal ? <Heart size={18} /> : <Swords size={18} />}
           <span>
@@ -47,6 +48,7 @@ export function CombatPreview({
             </small>
           </span>
         </div>
+        {mode === 'art' && unit.career && <p className="prediction-note">职业技 · {artRange(unit.career)} · {ability?.description}</p>}
         <div className="prediction-numbers">
           <div>
             <small>{f.heal ? '恢复' : '伤害'}</small>
@@ -73,6 +75,7 @@ export function CombatPreview({
         {target.shield > 0 && !f.heal ? (
           <p className="prediction-note">目标护盾先吸收{target.shield}点伤害。</p>
         ) : null}
+        {!f.heal && <EliteForecast battle={battle} unit={target} attack={f.elite} counter={counter?.elite} />}
         <div className="counter-line">
           <Shield size={14} />
           <span>
@@ -170,17 +173,19 @@ export function CombatPreview({
       </div>
       <button
         className="button primary full"
-        disabled={locked || ineffective || !available(battle, unit)}
+        disabled={locked || ineffective || !available(battle, unit) || !targetLegal(battle,unit,target,mode)}
         onClick={() => act({ type: 'COMBAT', id: unit.id, target: target.id, mode })}
       >
         {f.heal ? <Heart size={17} /> : <Swords size={17} />}
-        {ineffective ? '无需援护' : f.heal ? '确认援护' : mode === 'skill' ? '施展战技' : '确认攻击'}
+        {ineffective ? '无需援护' : mode === 'art' ? '确认职业战技' : f.heal ? '确认援护' : mode === 'skill' ? '施展战技' : '确认攻击'}
       </button>
       <p className="small-print">
         {ineffective
           ? '此次援护没有效果，请重新选择目标。不会消耗行动或次数。'
+          : mode === 'art' && unit.career
+            ? `职业技 ${artUses(unit)} → ${artUses(unit)-1} 次 · ${artCost(unit.career,unit.magic)} · 结束行动`
           : mode === 'skill'
-            ? `消耗1次战技${!unit.magic && !f.heal ? '与3点耐久' : ''}，结束本次行动。`
+            ? `消耗1次个人战技${f.heal ? '' : unit.magic ? '与1次术式' : '与3点耐久'}，结束本次行动。`
             : '按实际出手次数消耗耐久或术式次数。'}
       </p>
     </div>

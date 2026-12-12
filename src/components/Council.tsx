@@ -8,6 +8,7 @@ import { trainingBenefit } from '../game/preparation';
 import type { Campaign, CampaignAction, FinalMission, HeroId } from '../game/types';
 import { Portrait } from './Portrait';
 import { CareerSelect } from './CareerSelect';
+import { GrowthPreview } from './GrowthPreview';
 
 export function Council({ state, dispatch }: { state: Campaign; dispatch: (a: CampaignAction) => void }) {
   const [tab, setTab] = useState<'vote' | 'class' | 'bond' | 'company'>('vote');
@@ -28,6 +29,7 @@ export function Council({ state, dispatch }: { state: Campaign; dispatch: (a: Ca
       {tab === 'class' && <div className="council-page"><p className="desk-meta">课后指导 · 尚余 {state.lessons} 席</p><h2>返程后的第一课</h2><p>已受指导的伙伴可自由更换职业。花60通货可为一位新伙伴补训；现有{state.gold}通货。</p>
         <div className="teaching-portraits">{chapterRoster(state).map(id => <button key={id} aria-label={displayName(state,id)} aria-pressed={hero===id} className={hero===id?'active':''} onClick={()=>selectHero(id)}><Portrait id={id} face/></button>)}</div>
         <h3>{displayName(state,hero)} <small>Lv.{state.roster[hero].level}</small></h3>
+        <GrowthPreview state={state} hero={hero}/>
         {trained ? <CareerSelect state={state} hero={hero} dispatch={dispatch}/> : <><fieldset className="career-select"><legend>补训方向</legend>{(['attack','guard'] as const).map(focus=><button key={focus} aria-pressed={state.roster[hero].focus===focus} onClick={()=>dispatch({type:'FOCUS',hero,focus})}><strong>{focus==='attack'?'进攻研修':'守护研修'}</strong><small>{trainingBenefit(hero,focus)}</small></button>)}</fieldset><button className="button full" disabled={!state.lessons || state.gold < 60} onClick={()=>dispatch({type:'MENTOR',hero})}><BookOpen size={16}/>安排补训 · 60通货</button></>}
       </div>}
       {tab === 'bond' && <div className="council-page"><p className="desk-meta">支援手记 · 一次深谈</p><h2>并肩走过断桥</h2><p>从第一周结下羁绊的伙伴中选一组。深谈后支援升至B，两人在2格内额外获得命中+5、双防+1。</p>

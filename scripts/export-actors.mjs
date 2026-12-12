@@ -5,17 +5,22 @@ import { join } from 'node:path';
 import { createRequire } from 'node:module';
 
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH || 'playwright');
-const src = 'art/actors-v10',
-  dest = 'public/assets/actors-v10';
+const version = process.argv.includes('--v12')
+  ? 'actors-v12'
+  : process.argv.includes('--v11')
+    ? 'actors-v11'
+    : 'actors-v10';
+const src = join('art', version),
+  dest = join('public/assets', version);
 const spec = JSON.parse(readFileSync(join(src, 'registration.json'), 'utf8'));
 mkdirSync(dest, { recursive: true });
-const requested = process.argv.slice(2);
+const requested = process.argv.slice(2).filter((id) => id !== '--v11' && id !== '--v12');
 const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'msedge' });
 try {
   const page = await browser.newPage();
   for (const [id, registration] of Object.entries(spec)) {
     if (requested.length && !requested.includes(id)) continue;
-    const path = join(src, id + '.png');
+    const path = join(registration.source || src, id + '.png');
     if (!existsSync(path)) throw Error(path + ' missing');
     const source = 'data:image/png;base64,' + readFileSync(path).toString('base64');
     const output = await page.evaluate(
@@ -108,7 +113,7 @@ try {
         const frame = 384,
           feet = 346,
           atlas = canvas(4 * frame, 2 * frame);
-        let bust;
+        let bust, standing;
         const sizes = [];
         const factor = (cfg.height ?? 276) / (rects[0].bottom - rects[0].top + 1);
         for (const [i, r] of rects.entries()) {
@@ -135,6 +140,8 @@ try {
             width,
             height,
           );
+          if (i === 0 && cfg.exportStanding)
+            standing = pose.canvas.toDataURL('image/webp', 0.96).split(',')[1];
           if (i === 0 && cfg.bust) {
             const [cx, fraction] = cfg.bust,
               side = sh * fraction;
@@ -143,9 +150,9 @@ try {
             bust = head.canvas.toDataURL('image/webp', 0.95).split(',')[1];
           }
         }
-        return { bust, sizes, atlas: atlas.canvas.toDataURL('image/webp', 0.94).split(',')[1] };
+        return { bust, standing, sizes, atlas: atlas.canvas.toDataURL('image/webp', 0.94).split(',')[1] };
       },
-      { source, cfg: registration },
+      { source, cfg: { ...registration, exportStanding: version === 'actors-v12' } },
     );
     if (output.error) {
       console.error(id, output.error, output.components);
@@ -153,6 +160,11 @@ try {
       continue;
     }
     writeFileSync(join(dest, id + '.webp'), Buffer.from(output.atlas, 'base64'));
+    if (output.standing)
+      writeFileSync(
+        join('public/assets/characters/heroes', id + '.webp'),
+        Buffer.from(output.standing, 'base64'),
+      );
     if (output.bust) writeFileSync(join(dest, id + '-bust.webp'), Buffer.from(output.bust, 'base64'));
     console.log(id, output.sizes.map((s) => s.join('x')).join(' '));
   }

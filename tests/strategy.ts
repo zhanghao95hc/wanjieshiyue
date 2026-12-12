@@ -1,7 +1,7 @@
 // A deterministic, probability-aware player policy for complete-mission regression tests.
 // It never reads the random seed, changes stats, or bypasses legal actions.
 import { alive, available, convoyMarchAvailable, distance, forecast, movement, rescuedCount, targetLegal } from '../src/game/battle';
-import { fieldNodes, operable } from '../src/game/expedition';
+import { fieldNodes, guarded, operable, relayPosts } from '../src/game/expedition';
 import type { Battle, BattleAction, Point, Unit } from '../src/game/types';
 
 type Candidate = { score: number; action: BattleAction };
@@ -13,6 +13,7 @@ export function planNext(b: Battle): BattleAction | null {
   if (!ready.length) return { type: 'END_TURN' };
   const enemies = b.units.filter(u => u.side === 'enemy' && alive(u));
   const wagons = b.units.filter(u => u.side === 'neutral' && alive(u));
+  const relay = relayPosts(b);
   const candidates: Candidate[] = [];
   const add = (score: number, actor: Unit, point: Point, action: BattleAction) => {
     const moved = distance(actor, point) > 0;
@@ -39,8 +40,13 @@ export function planNext(b: Battle): BattleAction | null {
       }
       if (b.field) {
         for (const n of fieldNodes(b)) {
-          if (operable(b,temp,n)) add(150-distance(temp,n),actor,point,{type:'OPERATE',id:actor.id,node:n.id});
-          if (b.mission==='kiln' && b.field.priority==='ward' && b.field.opened.length && distance(temp,n)<=1 &&
+          const task = n.id === 'heater' ? 170 : n.id === 'gauge' ? 190 : 150;
+          if (operable(b,temp,n)) add(task-distance(temp,n),actor,point,{type:'OPERATE',id:actor.id,node:n.id});
+          if (relay.includes(n) && distance(temp,n)<=1 &&
+              !b.units.some(u=>u.side==='ally' && alive(u) && u.acted && distance(u,n)<=1)) {
+            add(132 - distance(temp,n),actor,point,{type:'WAIT',id:actor.id});
+          }
+          if (b.mission==='kiln' && n.id==='south' && b.field.priority==='ward' && b.field.held<2 && b.field.opened.length && distance(temp,n)<=1 &&
               !b.units.some(u=>u.side==='ally'&&alive(u)&&u.acted&&distance(u,n)<=1)) {
             add(130,actor,point,{type:'WAIT',id:actor.id});
           }
@@ -59,8 +65,13 @@ export function planNext(b: Battle): BattleAction | null {
   // Move towards a useful task when no action can be taken from this turn's reachable cells.
   for (const actor of ready.filter(u => !u.moved)) {
     let goals: Point[];
-    const pending=fieldNodes(b).filter(n=>!b.field?.opened.includes(n.id));
-    if (pending.length) goals=pending;
+    const pending=fieldNodes(b).filter(n=>!b.field?.opened.includes(n.id) &&
+      (n.id !== 'gauge' || b.field?.carrier === actor.id) &&
+      ((b.mission!=='beacon' && n.id!=='heater')||!guarded(b,n)));
+    const uncovered = relay.filter(n=>!b.units.some(u=>u.side==='ally' && alive(u) && distance(u,n)<=1));
+    if (uncovered.length) goals=uncovered;
+    else if (pending.length) goals=pending;
+    else if (b.field?.carrier) goals=b.units.filter(u=>u.id===b.field?.carrier);
     else if (b.mission==='kiln' && b.field?.priority==='ward') goals=fieldNodes(b);
     else if (b.mission === 'bridge' && !b.device && actor.id === 'natasha') goals = [{ x: 10, y: 2 }];
     else if (enemies.length) goals = enemies;

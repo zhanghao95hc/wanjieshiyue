@@ -6,8 +6,12 @@ const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH 
 const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'msedge' });
 try {
   const page = await browser.newPage();
-  for (const id of ['salt', 'vale', 'frost']) {
-    const input = readFileSync('art/horizons-v10/' + id + '.png');
+  const beacon = process.argv.includes('--beacon');
+  const files = beacon
+    ? ['beacon', 'beacon-camp', 'beacon-district', 'beacon-dawn', 'horizon-beacon']
+    : ['salt', 'vale', 'frost'];
+  for (const id of files) {
+    const input = readFileSync((beacon ? 'art/beacon/' : 'art/horizons-v10/') + id + '.png');
     const webp = await page.evaluate(async (base64) => {
       const image = new Image();
       image.src = 'data:image/png;base64,' + base64;
@@ -19,7 +23,10 @@ try {
       return canvas.toDataURL('image/webp', 0.9).split(',')[1];
     }, input.toString('base64'));
     const output = Buffer.from(webp, 'base64');
-    writeFileSync('public/assets/spatial/horizon-' + id + '.webp', output);
+    const name = !beacon
+      ? 'spatial/horizon-' + id
+      : (id.startsWith('horizon-') ? 'spatial/' : 'expedition/') + id;
+    writeFileSync('public/assets/' + name + '.webp', output);
     console.log(id, output.length);
   }
 } finally {

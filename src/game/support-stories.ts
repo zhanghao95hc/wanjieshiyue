@@ -1,5 +1,7 @@
 import type { BattleCore, Campaign, Duo, Unit } from './types';
 
+export const pairingKey = ([a, b]: Duo) => [a, b].sort().join('/');
+
 type Check = (battle: BattleCore, a: Unit, b: Unit) => boolean;
 function effect(condition: string, hit: number, defense: number, active: Check) {
   const bonus = [hit && '命中 +' + hit, defense && '双防 +' + defense].filter(Boolean).join('、');

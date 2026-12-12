@@ -1,8 +1,11 @@
 import { prepareTeam, prepareStory, recordPartnership } from './partnership';
+import { replyToSupport } from './support-echo';
 import { welcomeRecruits } from './company';
-import { chapterRoster, activeParty, isExpedition, openExpedition, openKiln, prepareExpedition } from './expedition';
+import { openBeacon } from './beacon-story';
+import { firstLight, chapterRoster, activeParty, isExpedition, openExpedition, openKiln, prepareExpedition } from './expedition';
 import { displayName, FINAL_BONDS, ROUTES } from './finale';
 import { canCertify } from './careers';
+import { grantExperience } from './growth';
 import { CAMP_EVENTS, HERO_IDS } from './data';
 import { battleReducer, createBattle, rescuedCount } from './battle';
 import type { Campaign, CampaignAction, Growth, HeroId } from './types';
@@ -21,6 +24,7 @@ export function campaignReducer(c: Campaign, action: CampaignAction): Campaign {
   return next === c ? c : welcomeRecruits(next);
 }
 function reduceCampaign(c: Campaign, action: CampaignAction): Campaign {
+  if (action.type === 'SUPPORT_REPLY') return replyToSupport(c, action);
   if (action.type === 'SUPPORT_CHOICE' || action.type === 'SUPPORT_DEPLOY') return prepareStory(c, action);
   if (action.type === 'PAIR' || action.type === 'COACH' || action.type === 'FIELD_SWAP') return prepareTeam(c, action);
   if (action.type === 'REGROUP') {
@@ -43,10 +47,11 @@ function reduceCampaign(c: Campaign, action: CampaignAction): Campaign {
     if (!Number.isInteger(action.index) || action.index < 0 || action.index > 200 || action.id.length > 100) return c;
     return { ...c, storyProgress: { ...c.storyProgress, [action.id]: action.index }, readStories: action.done ? [...new Set([...(c.readStories ?? []), action.id])] : c.readStories };
   }
+  if(action.type==='OPEN_BEACON') return openBeacon(c);
   if(action.type==='OPEN_EXPEDITION') return openExpedition(c);
   if (['TOGGLE_PARTY','FIELD_DRILL','FIELD_LESSON','ASSIGN_CORPS','HEAT_PRIORITY','MARCH'].includes(action.type)) return prepareExpedition(c,action);
   if (action.type === 'START_MISSION') {
-    if(c.expedition && (c.stage==='foundryIntro'||c.stage==='kilnIntro')) return {...c,stage:'battle',result:null,battle:createBattle(c,c.expedition.mission)};
+    if(c.expedition && (c.stage==='foundryIntro'||c.stage==='kilnIntro'||c.stage==='beaconIntro')) return {...c,stage:'battle',result:null,battle:createBattle(c,c.expedition.mission)};
     if (c.stage === 'finalIntro' && c.route) return { ...c, stage: 'battle', result: null, battle: createBattle(c, c.route) };
     if (c.stage !== 'trainingIntro' && c.stage !== 'bridgeIntro') return c;
     return { ...c, stage: 'battle', result: null, battle: createBattle(c, c.stage === 'trainingIntro' ? 'training' : 'bridge') };
@@ -58,17 +63,18 @@ function reduceCampaign(c: Campaign, action: CampaignAction): Campaign {
   }
   if (action.type === 'REPORT_NEXT') {
     if (c.stage==='report' && c.result?.mission==='foundry') return openKiln(c);
+    if (c.stage==='report' && c.result?.mission==='beacon') return {...c,stage:'beaconEnd'};
     if (c.stage==='report' && c.result?.mission==='kiln') return {...c,stage:'embersEnd'};
     if (c.stage === 'report' && c.result) return { ...c, stage: c.result.mission === 'training' ? 'camp' : c.result.mission === 'bridge' ? 'outro' : 'epilogue' };
     if (c.stage !== 'battle' || c.battle?.status !== 'won') return c;
     const b = c.battle, roster = structuredClone(c.roster), growth = [];
     for (const u of b.units.filter(u => u.side === 'ally' && u.hero)) {
-      const g = roster[u.hero!], before = g.level, gained = u.xp + (b.mission === 'training' ? 35 : 50); g.xp += gained;
-      while (g.xp >= 60) { g.xp -= 60; g.level++; }
-      growth.push({ hero: u.hero!, before, after: g.level, xp: gained });
+      const hero = u.hero!, before = roster[hero].level, gained = u.xp + (b.mission === 'training' ? 35 : 50);
+      roster[hero] = grantExperience(roster[hero], gained);
+      growth.push({ hero, before, after: roster[hero].level, xp: gained });
     }
     const rescued = rescuedCount(b), fallen = b.units.filter(u => u.side === 'ally' && u.hp <= 0).length;
-    const result = { mission: b.mission, turns: b.turn, rescued, fallen, device: b.device, cache: b.cache,
+    const result = { mission: b.mission, ...(b.mission==='beacon' ? {firstLight:firstLight(b)} : {}), turns: b.turn, rescued, fallen, device: b.device, cache: b.cache,
       attacks: b.attacks, skills: b.skillCount, rewinds: 3 - b.rewinds, xp: b.units.filter(u => u.side === 'ally').reduce((sum, u) => sum + u.xp, 0), growth };
     const entry = isExpedition(b.mission) ? b.reason : b.mission === 'testimony' ? '听证完成，证词写入学宫公报。' : b.mission === 'warrant' ? '密令到案，粮仓恢复放行。' : b.mission === 'training' ? '混编演习结束。你们决定在正式出发前，留一个下午了解彼此。' : `断桥护送完成：${rescued}辆难民车抵达东岸。${b.device ? '取得调配器上的中枢权限印记。' : '调配器未能回收，仍需追查。'}`;
     const settled = recordPartnership(c,b);
@@ -133,6 +139,6 @@ function reduceCampaign(c: Campaign, action: CampaignAction): Campaign {
   }
   if (action.type === 'DEPART' && c.stage === 'camp' && activeParty(c).length === 6) return { ...c, stage: 'bridgeIntro' };
   if (action.type === 'FINISH' && c.stage === 'outro') return campaignReducer({ ...c, stage: 'complete' }, { type: 'OPEN_COUNCIL' });
-  if (action.type === 'FINISH' && (c.stage === 'epilogue' || c.stage==='embersEnd')) return { ...c, stage: 'complete' };
+  if (action.type === 'FINISH' && (c.stage === 'epilogue' || c.stage==='embersEnd' || c.stage==='beaconEnd')) return { ...c, stage: 'complete' };
   return c;
 }

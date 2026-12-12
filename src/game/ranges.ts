@@ -22,5 +22,5 @@ export function displayedRanges(battle: BattleCore, unit: Unit | undefined, inte
   const move = new Map<string, number>(), attack = new Set<string>();
   if (!unit || !available(battle, unit)) return { move, attack };
   if (intent === 'move' && !unit.moved) return { move: movement(battle, unit), attack: actionRange(battle, unit, 'attack', true) };
-  return { move, attack: actionRange(battle, unit, intent === 'skill' ? 'skill' : 'attack') };
+  return { move, attack: actionRange(battle, unit, intent === 'move' ? 'attack' : intent) };
 }

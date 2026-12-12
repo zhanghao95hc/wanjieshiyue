@@ -33,12 +33,12 @@ describe('salt bay expedition', () => {
     for (const priority of ['ward', 'pump'] as HeatPriority[]) {
       it('resolves both chapters on ' + difficulty + ' with ' + priority, () => {
         let c = { ...camp(), difficulty };
-        expect(chapterRoster(c)).toHaveLength(26);
+        expect(chapterRoster(c)).toHaveLength(32);
         c = step(c, { type: 'FIELD_DRILL', choice: 'signal' });
         c = step(c, { type: 'FIELD_LESSON', hero: 'hermione', focus: 'guard' });
         c = step(c, { type: 'CERTIFY', hero: 'hermione', career: 'warden' });
         c = win(depart(c));
-        expect(chapterRoster(c)).toHaveLength(33);
+        expect(chapterRoster(c)).toHaveLength(45);
         expect(c.expedition!.party).toContain('eve');
         expect(c.roster.hermione.career).toBe('warden');
         expect(c.expedition!.drills).toEqual({ foundry: 'signal' });

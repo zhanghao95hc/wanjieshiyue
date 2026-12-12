@@ -1,6 +1,7 @@
 import { Check, ChevronRight, LockKeyhole } from 'lucide-react';
 import { canCertify, CAREERS, promotionChapter, promotionLevel, promotions } from '../game/careers';
 import { companyChapter } from '../game/company';
+import { artSummary, CAREER_ARTS } from '../game/career-arts';
 import { attackSpeed, heroUnit, rangeFor } from '../game/battle';
 import type { Campaign, CampaignAction, Career, HeroId } from '../game/types';
 import './careers.css';
@@ -34,6 +35,7 @@ export function CareerSelect({
       <button
         type="button"
         data-career={id}
+        title={artSummary(id,unit.magic)}
         disabled={locked}
         aria-pressed={selected}
         onClick={() => dispatch({ type: 'CERTIFY', hero, career: id })}
@@ -44,6 +46,7 @@ export function CareerSelect({
           {locked && <LockKeyhole size={12} aria-hidden="true" />}
         </strong>
         <small>{detail.effect}</small>
+        <small className="career-art-name">{CAREER_ARTS[id].name} · {CAREER_ARTS[id].description}</small>
       </button>
     );
   }
@@ -55,11 +58,12 @@ export function CareerSelect({
           {unit.name} · Lv.{level} · {unit.role}
         </b>
         <span>
-          移动 {unit.move}　攻速 {attackSpeed(unit)}　战技 {min === max ? min : min + '–' + max} 格 ×{' '}
+          移动 {unit.move}　攻速 {attackSpeed(unit)}　个人技 {min === max ? min : min + '–' + max} 格 ×{' '}
           {unit.maxSkills}
         </span>
       </div>
-      <p>{hint}换职免费，仅当前一项加成生效。</p>
+      {career && <p className="career-art-readout"><b>职业技 · {CAREER_ARTS[career].name}</b>　{artSummary(career,unit.magic)}</p>}
+      <p>{hint}换职免费，职业技随当前职业更换，每战单独可用一次。</p>
       <div className="career-track career-tier">
         <span>中级</span>
         <span>高级</span>

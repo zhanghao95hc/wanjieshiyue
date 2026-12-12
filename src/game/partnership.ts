@@ -1,10 +1,11 @@
 import { HEROES } from './data';
 import { activeParty, chapterRoster } from './expedition';
 import { companyChapter } from './company';
-import { answerEffect, knownStory, storyAnswer, type SupportStory } from './support-stories';
+import { growthText } from './growth';
+import { answerEffect, knownStory, pairingKey, storyAnswer, type SupportStory } from './support-stories';
 import type { BattleCore, Campaign, CampaignAction, Duo, HeroId, Unit } from './types';
 
-export const pairingKey = ([a, b]: Duo) => [a, b].sort().join('/');
+export { pairingKey };
 export const rankNames = ['初识', '默契', '同心', '生死之交'];
 export function partnership(c: Campaign, pair: Duo) {
   const victories = c.sharedVictories?.[pairingKey(pair)] ?? 0;
@@ -28,11 +29,11 @@ export function recordPartnership(c: Campaign, b: BattleCore): Campaign {
   const names = pair.map((id) => (id === 'lan' ? c.name : HEROES[id].name));
   const count = partnership(c, pair).victories + 1;
   const entry = `${names.join('与')}完成第${count}场协作，关系达到「${rankNames[Math.min(3, count)]}」。`;
-  const echo = storyAnswer(pair, team.vow)?.echo;
+  const echo = b.mission === 'beacon' ? undefined : storyAnswer(pair, team.vow)?.echo;
   return {
     ...c,
     sharedVictories: { ...c.sharedVictories, [key]: count },
-    entries: [...c.entries, echo ? entry + echo : entry],
+    entries: [...c.entries, echo && !c.entries.some(line => line.endsWith(echo)) ? entry + echo : entry],
   };
 }
 
@@ -68,6 +69,7 @@ export function prepareStory(
     return {
       ...c,
       supportChoices: { ...c.supportChoices, [story.id]: action.choice },
+      supportChapters: { ...c.supportChapters, [story.id]: companyChapter(c) },
       entries: [...c.entries, '《' + story.title + '》' + answer.label + '。' + answerEffect(answer) + '。'],
       storyProgress: { ...c.storyProgress, [choiceId]: 0 },
     };
@@ -111,7 +113,7 @@ export function prepareTeam(
       roster: { ...c.roster, [a.hero]: { ...c.roster[a.hero], level: chapter } },
       entries: [
         ...c.entries,
-        `候补合练 · ${HEROES[a.hero].name}跟上本章进度，升至 Lv.${chapter}，花费${catchUpCost}通货。`,
+        `候补合练 · ${HEROES[a.hero].name}升至 Lv.${chapter}，花费${catchUpCost}通货。${growthText(a.hero,c.roster[a.hero].level,chapter)}。`,
       ],
     };
   }

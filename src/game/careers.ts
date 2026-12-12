@@ -17,11 +17,11 @@ export const CAREERS: Record<Career, ReturnType<typeof career>> = {
   ranger: career('巡行士', '移动 +1，命中 +5', { move: 1, accuracy: 5 }),
   warden: career('守垒士', '双防 +2', { def: 2, res: 2 }),
   duelist: career('游斗士', '速度 +2', { speed: 2 }),
-  scholar: career('谋士', '战技次数 +1', { uses: 1 }),
+  scholar: career('谋士', '个人战技次数 +1', { uses: 1 }),
   windrider: career('驭风骑', '移动 +2，命中 +5，魔防 −1', { move: 2, accuracy: 5, res: -1 }, 'ranger'),
   marshal: career('镇关将', '双防 +3，生命 +6，移动 −1', { def: 3, res: 3, hp: 6, move: -1 }, 'warden'),
   fencer: career('疾剑客', '速度 +3，暴击 +6，物防 −1', { speed: 3, crit: 6, def: -1 }, 'duelist'),
-  tactician: career('军师', '战技次数与最大射程各 +1，移动 −1', { uses: 1, reach: 1, move: -1 }, 'scholar'),
+  tactician: career('军师', '个人战技次数与最大射程各 +1，移动 −1', { uses: 1, reach: 1, move: -1 }, 'scholar'),
 };
 
 export const promotions = (Object.keys(CAREERS) as Career[]).filter((id) => CAREERS[id].from);

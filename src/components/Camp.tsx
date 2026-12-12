@@ -7,6 +7,7 @@ import type { Campaign, CampaignAction, HeroId } from '../game/types';
 import { Portrait } from './Portrait';
 import { prepared, PREPARATIONS, trainingBenefit } from '../game/preparation';
 import { CareerSelect } from './CareerSelect';
+import { GrowthPreview } from './GrowthPreview';
 import { heroUnit } from '../game/battle';
 import type { Preparation } from '../game/types';
 
@@ -28,6 +29,7 @@ export function Camp({ state, dispatch, onEvent, onDepart }: { state: Campaign; 
       {tab === 'company' ? <CompanyPanel state={state} dispatch={dispatch}/> : tab === 'teach' ? <>
         <div className="teaching-head"><span>指导名额 <b>{state.lessons}</b> / 2</span><small>每人本周接受一次指导</small></div>
         <div className="teaching-portraits">{chapterRoster(state).map(id => <button key={id} aria-label={`指导${id === 'lan' ? state.name : HEROES[id].name}`} className={selected === id ? 'active' : ''} onClick={() => select(id)}><Portrait id={id} face />{state.taught.includes(id) ? <Check size={12} /> : null}</button>)}</div>
+        <GrowthPreview state={state} hero={selected}/>
         {taught ? <>
           <p className="teaching-preview" role="status">已完成{g.focus === 'attack' ? '进攻' : '守护'}研修 · {trainingBenefit(selected,g.focus)}</p>
           <CareerSelect state={state} hero={selected} dispatch={dispatch} />

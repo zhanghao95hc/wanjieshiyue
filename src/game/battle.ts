@@ -1,10 +1,16 @@
 import { partnerBonus, partnerNearby, partnership } from './partnership';
 import { storyChoice, vowStatus } from './support-stories';
+import { eliteChanges, eliteStrike } from './elites';
+import { specialtyPower, specialtyText } from './harbor-crews';
 import { TACTIC_TEXT } from './company';
 import { COLS, HEROES, HERO_IDS, MISSION_INFO, ROWS, terrainAt } from './data';
 import type { Battle, BattleAction, BattleCore, BattleLog, Campaign, CombatForecast, Skill, HeroId, MissionId, Mode, Point, Unit } from './types';
-import { CORPS, fieldStories, fieldNodes, isExpedition, operable, rallyRecipients } from './expedition';
+import { CORPS, missionBriefing, beaconTideRows, fieldStories, fieldNodes, firstLight, isExpedition, operable, rallyRecipients, rescueDeadline } from './expedition';
+import type { FieldNode } from './expedition';
+import { bothLights, cartDelivered, cartDestination, cartProgress, heaterCart, relayPosts, staffed } from './expedition';
 import { careerBonus, CAREERS } from './careers';
+import { levelGains } from './growth';
+import { abilityFor, artUses, equipmentCost, hitStatus, isAid } from './career-arts';
 import { prepared } from './preparation';
 import { enemyOrder, gridLabel, postPositions } from './enemy-tactics';
 
@@ -51,14 +57,14 @@ export function lineClear(b: BattleCore, a: Point, target: Point): boolean {
   return true;
 }
 export function rangeFor(u: Unit, mode: Mode): [number, number] {
+  if (mode === 'art') return abilityFor(u,mode)?.range ?? [0,0];
   if (mode !== 'skill' || !u.hero) return u.range;
   const [min, max] = HEROES[u.hero].signature.range;
   return [min, max + careerBonus(u.career).reach];
 }
 export function targetLegal(b: BattleCore, u: Unit, target: Unit, mode: Mode): boolean {
   if (!alive(target) || !actionUsable(u, mode)) return false;
-  const signature = u.hero ? HEROES[u.hero].signature : null;
-  const healing = mode === 'skill' && signature?.kind === 'heal';
+  const healing = isAid(u,mode);
   const [min, max] = rangeFor(u, mode), d = distance(u, target);
   if (d < min || d > max || !lineClear(b, u, target)) return false;
   if (healing) return target.side !== 'enemy';
@@ -67,11 +73,12 @@ export function targetLegal(b: BattleCore, u: Unit, target: Unit, mode: Mode): b
 
 export function actionUsable(u: Unit, mode: Mode): boolean {
   if (!alive(u)) return false;
-  if (mode === 'skill') {
-    if (!u.hero || u.skills <= 0) return false;
-    if (HEROES[u.hero].signature.kind === 'heal') return true;
+  if (mode !== 'attack') {
+    const ability = abilityFor(u,mode);
+    if (!ability || (mode === 'art' ? artUses(u) : u.skills) <= 0) return false;
+    if (ability.kind === 'heal') return true;
   }
-  return u.durability >= (mode === 'skill' && !u.magic ? 3 : 1) && (u.magic || u.disarm <= 0);
+  return u.durability >= equipmentCost(u,mode) && (u.magic || u.disarm <= 0);
 }
 
 function pairNear(b: BattleCore, u: Unit, pair: [HeroId, HeroId], bond: string): boolean {
@@ -79,11 +86,12 @@ function pairNear(b: BattleCore, u: Unit, pair: [HeroId, HeroId], bond: string):
   const partner = b.units.find(p => p.hero === pair.find(id => id !== u.hero) && alive(p));
   return !!partner && distance(u, partner) <= 2;
 }
+const drills = Object.keys(fieldStories) as (keyof typeof fieldStories)[];
 export function supportFor(b: BattleCore, u: Unit) {
   const hz = pairNear(b, u, ['harry', 'zhao'], 'harry-zhao'), nb = pairNear(b, u, ['natasha', 'brun'], 'natasha-brun');
   const retreat = b.support.includes('harry-zhao:guard'), signal = b.support.includes('natasha-brun:signal');
   const advanced = (hz && b.support.includes('harry-zhao:B')) || (nb && b.support.includes('natasha-brun:B'));
-  const drill = (['foundry','kiln'] as const).find(mission=>pairNear(b,u,fieldStories[mission].pair,'drill-'+mission));
+  const drill = drills.find(mission=>pairNear(b,u,fieldStories[mission].pair,'drill-'+mission));
   const practice = drill && b.support.find(s=>s.startsWith('drill-'+drill+':'));
   const bonus = b.partners && partnerNearby(b,u) ? partnerBonus(b.partners.tier) : {hit:0,defense:0};
   const vow = bonus.hit ? vowStatus(b) : undefined;
@@ -92,8 +100,17 @@ export function supportFor(b: BattleCore, u: Unit) {
 }
 export const attackSpeed = (u: Unit) => Math.max(0, u.speed - Math.max(0, u.weight - Math.floor((u.strength ?? u.power) / 5)));
 export const terrainBonus = (b: BattleCore, u: Point) => terrainAt(b.mission, u.x, u.y) === 'cover' ? { defense: 2, avoid: 10 } : { defense: 0, avoid: 0 };
-export const skillPower = (u: Unit) => u.hero ? HEROES[u.hero].signature.bonus + (u.training === 'attack' && HEROES[u.hero].signature.kind === 'damage' ? 2 : u.training === 'guard' && HEROES[u.hero].signature.kind === 'heal' ? 4 : 0) : 0;
-export const shieldPower = (u: Unit) => (u.hero && HEROES[u.hero].signature.effect === 'shield' ? 4 : 0) + (u.training === 'guard' && u.hero && HEROES[u.hero].signature.kind === 'heal' ? 4 : 0);
+export function skillPower(u: Unit, mode: Mode = 'skill') {
+  const ability = abilityFor(u,mode);
+  if (!ability) return 0;
+  if (mode === 'art') return ability.bonus;
+  return ability.bonus + (u.training === 'attack' && ability.kind === 'damage' ? 2 : u.training === 'guard' && ability.kind === 'heal' ? 4 : 0);
+}
+export function shieldPower(u: Unit, mode: Mode = 'skill') {
+  const ability = abilityFor(u,mode);
+  if (mode === 'art') return ability?.shield ?? 0;
+  return (ability?.effect === 'shield' ? 4 : 0) + (u.training === 'guard' && ability?.kind === 'heal' ? 4 : 0);
+}
 export function skillSummary(unit: Unit) {
   if (!unit.hero) return '';
   const {kind,effect,tactic} = HEROES[unit.hero].signature;
@@ -107,18 +124,20 @@ export function skillSummary(unit: Unit) {
     kind==='heal' ? '恢复生命+'+skillPower(unit) : skillPower(unit) ? '威力+'+skillPower(unit) : '普通威力',
     shieldPower(unit) ? '护盾+'+shieldPower(unit) : '',
     unit.hero==='zhao' ? '命中+10，忽略一半物防' : '',
-    effect && effects[effect], tactic && TACTIC_TEXT[tactic],
+    effect && effects[effect], tactic && TACTIC_TEXT[tactic], specialtyText(unit.hero),
   ].filter(Boolean).join(' · ');
 }
 function strikeStats(b: BattleCore, actor: Unit, target: Unit, mode: Mode) {
-  const signature = actor.hero && mode === 'skill' ? HEROES[actor.hero].signature : null;
+  const signature = abilityFor(actor,mode);
   const support = supportFor(b, actor), cover = terrainBonus(b, target), defense = supportFor(b, target).defense + cover.defense;
   const targetDefense = actor.magic ? target.res : Math.max(0, target.def - (target.armorBreak ? 4 : 0));
   const pierce = mode === 'skill' && actor.hero === 'zhao' ? Math.floor(targetDefense / 2) : 0;
-  const hitBonus = actor.hero === 'zhao' && mode === 'skill' ? 10 : 0;
+  const hitBonus = actor.hero === 'zhao' && mode === 'skill' ? 10 : signature?.aim ?? 0;
+  const elite = eliteStrike(b, actor, target);
   return {
-    damage: Math.max(0, actor.power + (signature ? skillPower(actor) : 0) - targetDefense + pierce - defense),
-    hit: Math.max(0, Math.min(100, actor.accuracy + actor.skill * 2 + actor.luck - (attackSpeed(target) * 2 + Math.floor(target.luck / 2)) - cover.avoid + support.hit + hitBonus)),
+    ...(elite ? { elite: elite.label } : {}),
+    damage: Math.max(0, actor.power + skillPower(actor,mode) + specialtyPower(b,actor,target,mode) - targetDefense + pierce - defense + (elite?.damage ?? 0)),
+    hit: Math.max(0, Math.min(100, actor.accuracy + actor.skill * 2 + actor.luck - (attackSpeed(target) * 2 + Math.floor(target.luck / 2)) - cover.avoid + support.hit + hitBonus + (elite?.hit ?? 0))),
     crit: Math.max(0, Math.min(100, actor.crit + Math.floor(actor.skill / 2) - target.luck)),
   };
 }
@@ -134,23 +153,22 @@ export function areaChanges(b:BattleCore,target:Unit,tactic:Skill['tactic']) {
 }
 
 // A full-health target can still receive a shield, be cleansed or anchor a group heal.
-export function effectiveAid(b: BattleCore, actor: Unit, target: Unit): boolean {
-  if (!actor.hero) return false;
-  const skill = HEROES[actor.hero].signature;
-  if (skill.kind !== 'heal') return false;
-  if (target.hp < target.maxHp || shieldPower(actor) > target.shield) return true;
+export function effectiveAid(b: BattleCore, actor: Unit, target: Unit, mode: Mode = 'skill'): boolean {
+  const skill = abilityFor(actor,mode);
+  if (skill?.kind !== 'heal') return false;
+  if (target.hp < target.maxHp || shieldPower(actor,mode) > target.shield) return true;
   if (skill.tactic === 'cleanse') return !!(target.burn || target.root || target.disarm || target.armorBreak);
   return skill.tactic === 'pulse' && areaChanges(b, target, skill.tactic).length > 0;
 }
 
-function resolveTactic(b: BattleCore, actor: Unit, target: Unit, tactic: NonNullable<Skill['tactic']>, lostHp: number) {
+function resolveTactic(b: BattleCore, actor: Unit, target: Unit, tactic: NonNullable<Skill['tactic']>, lostHp: number, mode: Mode) {
   if (tactic === 'splash' || tactic === 'pulse') {
     const healing = tactic === 'pulse';
     for (const {unit,amount,hp,shield} of areaChanges(b,target,tactic)) {
       unit.hp = hp;
       unit.shield = shield;
       log(b, `${unit.name}${healing ? '受援恢复' : '受波及损失'}${amount}生命。`, healing ? 'heal':'attack',
-        { unit:actor.id, target:unit.id, amount, visual:{kind:healing ? 'heal':'damage',actor:actor.id,target:unit.id,hp:unit.hp,shield:unit.shield} });
+        { unit:actor.id, target:unit.id, amount, visual:{kind:healing ? 'heal':'damage',mode,actor:actor.id,target:unit.id,hp:unit.hp,shield:unit.shield} });
     }
     return;
   }
@@ -163,19 +181,28 @@ function resolveTactic(b: BattleCore, actor: Unit, target: Unit, tactic: NonNull
   const healed = tactic === 'siphon' ? Math.min(8,lostHp,actor.maxHp-actor.hp) : 0;
   actor.hp += healed;
   log(b,actor.name + (tactic === 'brace' ? '架起6点护盾。' : `回收${healed}点生命。`), 'heal',
-    { unit:actor.id,target:actor.id,amount:healed,visual:{kind:'heal',actor:actor.id,target:actor.id,hp:actor.hp,shield:actor.shield,effect:tactic === 'brace' ? 'shield' : undefined} });
+    { unit:actor.id,target:actor.id,amount:healed,visual:{kind:'heal',mode,actor:actor.id,target:actor.id,hp:actor.hp,shield:actor.shield,effect:tactic === 'brace' ? 'shield' : undefined} });
 }
 
 export function forecast(b: BattleCore, actor: Unit, target: Unit, mode: Mode): CombatForecast {
-  const signature = actor.hero && mode === 'skill' ? HEROES[actor.hero].signature : null;
-  const extra = signature?.tactic ? TACTIC_TEXT[signature.tactic] : '';
-  if (signature?.kind === 'heal') return { damage: Math.min(skillPower(actor), target.maxHp - target.hp), hit: 100, crit: 0, hits: 1, counter: null, heal: true, effect: [shieldPower(actor) ? `护盾${shieldPower(actor)}` : '', extra].filter(Boolean).join('，') || undefined, support: false };
+  const signature = abilityFor(actor,mode);
+  const bonus = specialtyPower(b,actor,target,mode);
+  const conditional = actor.hero && mode === 'skill' ? specialtyText(actor.hero) : '';
+  const extra = [
+    conditional && ((bonus ? '已触发 · ' : '未触发 · ') + conditional),
+    signature?.tactic && TACTIC_TEXT[signature.tactic],
+  ].filter(Boolean).join('，');
+  if (signature?.kind === 'heal') {
+    const shield = shieldPower(actor,mode);
+    const guard = !shield ? '' : target.shield > shield ? `保留原有${target.shield}点护盾` : `护盾${shield}`;
+    return { damage: Math.min(skillPower(actor,mode) + bonus, target.maxHp - target.hp), hit: 100, crit: 0, hits: 1, counter: null, heal: true, effect: [guard, extra].filter(Boolean).join('，') || undefined, support: false };
+  }
   const stats = strikeStats(b, actor, target, mode);
   const counter = targetLegal(b, target, actor, 'attack');
   return {
     ...stats, hits: mode === 'attack' && actor.durability >= 2 && attackSpeed(actor) - attackSpeed(target) >= 4 ? 2 : 1,
     counter: counter ? { ...strikeStats(b, target, actor, 'attack'), hits: mode === 'attack' && target.durability >= 2 && attackSpeed(target) - attackSpeed(actor) >= 4 ? 2 : 1 } : null,
-    effect: [signature?.effect === 'disarm' ? (target.magic ? '术师不受缴械影响' : '命中后取消物理反击；缴械至目标下次行动结束') : signature?.effect === 'root' ? '定身至目标下次行动结束，仍可原地攻击' : signature?.effect === 'burn' ? '目标下次行动后灼烧3' : signature?.effect === 'break' ? (actor.hero === 'zhao' ? '本击忽略一半物防；' : '') + '命中后物防−4至目标下次行动结束' : '', extra].filter(Boolean).join('，') || undefined,
+    effect: [signature?.effect === 'disarm' ? (target.magic ? '术师不受缴械影响' : '命中后取消物理反击；缴械至目标下次行动结束') : signature?.effect === 'root' ? '定身至目标下次行动结束，仍可原地攻击' : signature?.effect === 'burn' ? '目标下次行动后灼烧3' : signature?.effect === 'break' ? (actor.hero === 'zhao' && mode === 'skill' ? '本击忽略一半物防；' : '') + '命中后物防−4至目标下次行动结束' : '', extra].filter(Boolean).join('，') || undefined,
     heal: false, support: supportFor(b, actor).hit > 0,
   };
 }
@@ -201,12 +228,14 @@ function random(b: BattleCore): number {
 
 function strike(b: BattleCore, actor: Unit, target: Unit, mode: Mode): boolean {
   if (actor.hp <= 0 || target.hp <= 0) return false;
-  const cost = mode === 'skill' && !actor.magic ? 3 : 1;
+  const ability = abilityFor(actor,mode);
+  const cost = equipmentCost(actor,mode);
   if (actor.durability < cost || (!actor.magic && actor.disarm > 0)) return false;
   const prediction = strikeStats(b, actor, target, mode);
+  const modifier = prediction.elite ? '【' + prediction.elite + '】' : '';
   actor.durability -= cost;
   if (random(b) >= prediction.hit) {
-    log(b, `${actor.name}的${mode === 'skill' && actor.hero ? HEROES[actor.hero].signature.name : actor.weapon}未命中${target.name}。`, 'attack', { unit: actor.id, target: target.id, amount: 0, visual: { kind: 'strike', actor: actor.id, target: target.id, mode, hit: false, hp: target.hp, shield: target.shield } });
+    log(b, modifier + `${actor.name}的${ability?.name ?? actor.weapon}未命中${target.name}。`, 'attack', { unit: actor.id, target: target.id, amount: 0, visual: { kind: 'strike', actor: actor.id, target: target.id, mode, hit: false, hp: target.hp, shield: target.shield } });
     return false;
   }
   const critical = random(b) < prediction.crit;
@@ -215,7 +244,8 @@ function strike(b: BattleCore, actor: Unit, target: Unit, mode: Mode): boolean {
   const damage = Math.min(target.hp, raw - absorbed);
   target.hp -= damage;
   if (actor.side === 'ally') actor.xp += target.hp <= 0 ? 20 : 8;
-  log(b, `${actor.name} → ${target.name}：${critical ? '暴击！' : ''}${damage}伤害${absorbed ? `（护盾吸收${absorbed}）` : ''}${target.hp <= 0 ? '，目标撤退' : ''}。`, 'attack', { unit: actor.id, target: target.id, amount: damage, visual: { kind: 'strike', actor: actor.id, target: target.id, mode, hit: true, critical, hp: target.hp, shield: target.shield, effect: mode === 'skill' && actor.hero ? HEROES[actor.hero].signature.effect : undefined } });
+  const status = mode === 'art' ? hitStatus(ability?.effect,target) : '';
+  log(b, modifier + `${actor.name}${mode === 'art' ? '施展'+ability?.name : ''} → ${target.name}：${critical ? '暴击！' : ''}${damage}伤害${absorbed ? `（护盾吸收${absorbed}）` : ''}${target.hp <= 0 ? '，目标撤退' : status ? '，'+status : ''}。`, 'attack', { unit: actor.id, target: target.id, amount: damage, visual: { kind: 'strike', actor: actor.id, target: target.id, mode, hit: true, critical, hp: target.hp, shield: target.shield, effect: ability?.effect } });
   return true;
 }
 
@@ -226,15 +256,19 @@ function executeCombat(b: BattleCore, actor: Unit, target: Unit, mode: Mode) {
     const names = b.partners.pair.map(id=>b.units.find(u=>u.id===id)!.name);
     log(b,names.join('与')+'并肩作战，胜利后记入共同战历。','success');
   }
-  const signature = actor.hero && mode === 'skill' ? HEROES[actor.hero].signature : null;
-  if (signature) { actor.skills--; b.skillCount++; }
+  const signature = abilityFor(actor,mode);
+  if (signature) {
+    if (mode === 'art') actor.artUses = artUses(actor) - 1;
+    else actor.skills--;
+    b.skillCount++;
+  }
   if (f.heal && signature) {
-    const heal = Math.min(skillPower(actor), target.maxHp - target.hp), shield = shieldPower(actor);
+    const heal = f.damage, shield = shieldPower(actor,mode);
     target.hp += heal;
     if (shield) target.shield = Math.max(target.shield, shield);
     actor.xp += 8;
-    log(b, `${actor.name}施展${signature.name}：${target.name}恢复${heal}生命${shield ? `，获得${shield}点护盾` : ''}。`, 'heal', { unit: actor.id, target: target.id, amount: heal, visual: { kind: 'heal', actor: actor.id, target: target.id, mode, hp: target.hp, shield: target.shield, effect: shield ? 'shield' : signature.effect } });
-    if (signature.tactic) resolveTactic(b,actor,target,signature.tactic,0);
+    log(b, `${actor.name}施展${signature.name}：${target.name}恢复${heal}生命${shield ? `，护盾${target.shield}点` : ''}。`, 'heal', { unit: actor.id, target: target.id, amount: heal, visual: { kind: 'heal', actor: actor.id, target: target.id, mode, hp: target.hp, shield: target.shield, effect: shield ? 'shield' : signature.effect } });
+    if (signature.tactic) resolveTactic(b,actor,target,signature.tactic,0,mode);
   } else {
     b.attacks++;
     const hpBefore = target.hp;
@@ -245,7 +279,7 @@ function executeCombat(b: BattleCore, actor: Unit, target: Unit, mode: Mode) {
       if (signature.effect === 'burn') target.burn = 1;
       if (signature.effect === 'break') target.armorBreak = 1;
     }
-    if (hit && signature?.tactic) resolveTactic(b,actor,target,signature.tactic,hpBefore-target.hp);
+    if (hit && signature?.tactic) resolveTactic(b,actor,target,signature.tactic,hpBefore-target.hp,mode);
     // Control applies immediately, so a successful disarm cancels a physical counter.
     if (actor.hp > 0 && target.hp > 0 && targetLegal(b, target, actor, 'attack')) strike(b, target, actor, 'attack');
     if (f.hits === 2 && actor.hp > 0 && target.hp > 0) strike(b, actor, target, 'attack');
@@ -255,11 +289,11 @@ function executeCombat(b: BattleCore, actor: Unit, target: Unit, mode: Mode) {
   actor.start = null;
   if (b.tactics) {
     const pair = actor.hero && ['harry', 'zhao'].includes(actor.hero) ? 'harry-zhao' : 'natasha-brun';
-    for(const m of ['foundry','kiln'] as const){
+    for(const m of drills){
       const drill='drill-'+m;
       if(pairNear(b,actor,fieldStories[m].pair,drill)&&!b.tactics.callbacks.includes(drill)){
         b.tactics.callbacks.push(drill);
-        log(b,m==='foundry'?'赫敏举起木尺，诸葛亮依着刻痕点了点头。':'伊芙扬起披风，布伦希尔德应声回头。','success');
+        log(b,m==='foundry'?'赫敏举起木尺，诸葛亮依着刻痕点了点头。':m==='beacon'?'阿芦打出约定的信号，朔灯隔着雾回应。':'伊芙扬起披风，布伦希尔德应声回头。','success');
       }
     }
     if (pairNear(b,actor,pair==='harry-zhao'?['harry','zhao']:['natasha','brun'],pair) && !b.tactics.callbacks.includes(pair)) {
@@ -270,17 +304,16 @@ function executeCombat(b: BattleCore, actor: Unit, target: Unit, mode: Mode) {
 }
 
 export function heroUnit(id: HeroId, x: number, y: number, campaign: Campaign): Unit {
-  const h = HEROES[id], g = campaign.roster[id], levels = g.level - 1, bonus = careerBonus(g.career);
-  const hp = h.stats.hp + g.guard * 4 + levels * 2 + (campaign.ward ? 2 : 0) + bonus.hp;
+  const h = HEROES[id], g = campaign.roster[id], gains = levelGains(id, 1, g.level), bonus = careerBonus(g.career);
+  const hp = h.stats.hp + g.guard * 4 + gains.hp + (campaign.ward ? 2 : 0) + bonus.hp;
   const maxDurability = h.magic ? 14 : 35, training = campaign.taught.includes(id) ? g.focus : undefined;
-  const defense = g.guard + Math.floor(levels / 2);
   const baseStrength: Partial<Record<HeroId, number>> = { lan: 14, harry: 5, zhao: 18, natasha: 12, nezha: 20, brun: 18, liang: 9, hermione: 7, eve: 12 };
-  const strength = (baseStrength[id] ?? (h.magic ? 7 : Math.round(h.stats.power * .85))) + levels;
+  const strength = (baseStrength[id] ?? (h.magic ? 7 : Math.round(h.stats.power * .85))) + gains.strength;
   const maxSkills = h.signature.uses + (training === 'guard' && h.signature.kind === 'damage' ? 1 : 0) + bonus.uses;
   return {
     id, hero: id, portrait: id, name: id === 'lan' ? campaign.name : h.name, side: 'ally', role: g.career ? CAREERS[g.career].name : h.role, x, y,
-    career: g.career, hp, maxHp: hp, power: h.stats.power + g.attack * 2 + levels, skill: h.stats.skill, speed: h.stats.speed + bonus.speed,
-    luck: h.stats.luck, def: h.stats.def + defense + bonus.def, res: h.stats.res + defense + bonus.res, move: h.stats.move + bonus.move,
+    career: g.career, hp, maxHp: hp, power: h.stats.power + g.attack * 2 + gains.power, skill: h.stats.skill + gains.skill, speed: h.stats.speed + gains.speed + bonus.speed,
+    luck: h.stats.luck + gains.luck, def: h.stats.def + g.guard + gains.def + bonus.def, res: h.stats.res + g.guard + gains.res + bonus.res, move: h.stats.move + bonus.move,
     magic: h.magic, range: [...h.range], weapon: h.weapon, weight: h.weight, accuracy: h.accuracy + bonus.accuracy, crit: h.crit + bonus.crit,
     durability: maxDurability, maxDurability, skills: maxSkills, maxSkills, strength, training,
     potions: prepared(campaign).includes('medicine') ? 3 : 2, moved: false, acted: false, start: null, escaped: false, shield: prepared(campaign).includes('barrier') ? 4 : 0,
@@ -310,6 +343,18 @@ export function createBattle(c: Campaign, mission: MissionId): Battle {
   if (mission === 'training') {
     units.push(enemyUnit('e1', 'bandit', 7, 4, c.difficulty), enemyUnit('e2', 'archer', 9, 6, c.difficulty), enemyUnit('e3', 'mage', 10, 2, c.difficulty));
     const guard = units.find(u => u.id === 'e1')!; guard.name = '持盾演习兵'; guard.def = 14; guard.res = 12; guard.speed = 10;
+  } else if (mission === 'beacon') {
+    const keeper = enemyUnit('fogmaster', 'mage', 11, 4, c.difficulty, true);
+    keeper.name = '雾港守塔人';
+    keeper.role = '灯塔守卫';
+    units.push(
+      enemyUnit('beacon-north', 'archer', 10, 2, c.difficulty),
+      enemyUnit('beacon-south', 'mage', 10, 8, c.difficulty),
+      { ...enemyUnit('jetty', 'bandit', 8, 5, c.difficulty), name: '绞盘看守', shield: 8 },
+      { ...enemyUnit('lookout', 'bandit', 8, 2, c.difficulty), name: '北桥哨兵', shield: 8 },
+      { ...enemyUnit('dockhand', 'bandit', 8, 8, c.difficulty), name: '南桥哨兵', shield: 8 },
+      keeper,
+    );
   } else if (expedition) {
     const posts = mission==='foundry' ? [[5,3],[8,7],[9,2],[11,7],[12,5]] : [[6,4],[8,6],[9,3],[11,6],[11,2]];
     for (const [i,type] of (['bandit','archer','mage','bandit','mage'] as const).entries()) {
@@ -343,6 +388,9 @@ export function createBattle(c: Campaign, mission: MissionId): Battle {
     device: false, cache: false, reinforcements: false, attacks: 0, skillCount: 0, logs: [], serial: 0,
     support: c.bonds.map(id => c.choices[id] === 1 ? id === 'harry-zhao' ? `${id}:guard` : id === 'natasha-brun' ? `${id}:signal` : id : id), difficulty: c.difficulty, past: [], rewinds: 3,
     tactics: { choices: { ...c.choices }, preparations: prepared(c), pulseTurn: 3 + (prepared(c).includes('scout') ? 2 : 0), reinforcementTurn: 5 + (prepared(c).includes('scout') ? 1 : 0), warned: false, callbacks: [] } };
+  const retry = c.stage==='battle' && c.battle?.mission===mission;
+  if (c.difficulty==='standard' && mission!=='training' && mission!=='testimony' && (!retry || c.battle?.elites)) b.elites=true;
+  if (b.elites && mission==='warrant') units.find(u=>u.id==='escort')!.name='信使护卫';
   if (c.pair && mission !== 'training' && c.pair.every(id=>ids.includes(id))) {
     b.partners={pair:[...c.pair],tier:partnership(c,c.pair).tier,cooperated:false};
     const vow = storyChoice(c,c.pair);
@@ -350,8 +398,26 @@ export function createBattle(c: Campaign, mission: MissionId): Battle {
   }
   if(expedition?.drills) for(const [id,choice] of Object.entries(expedition.drills)) b.support.push('drill-'+id+':'+choice);
   if(expedition) b.field={corps:expedition.corps,charges:2,opened:[],held:0,priority:expedition.priority};
+  if (b.field && b.difficulty === 'standard' && (!retry || c.battle?.field?.staged)) {
+    b.field.staged = true;
+    if (mission === 'kiln') {
+      const cart = wagonUnit('heater', 1, 4);
+      cart.name = '暖炉车';
+      cart.role = '供暖护送目标';
+      if (prepared(c).includes('barrier')) cart.shield = 4;
+      units.push(cart);
+    }
+  }
   if ((finale || expedition) && c.advancedBond) b.support.push(c.advancedBond + ':B');
-  log(b, finale || expedition ? MISSION_INFO[mission].objective : mission === 'training' ? '演习开始。选中伙伴，移动到蓝色格，再选择攻击或战技。' : '账册由澜携带。车队需要3格内有伙伴照应，才会在回合末前进。');
+  log(b, finale || expedition ? missionBriefing(b).objective : mission === 'training' ? '演习开始。选中伙伴，移动到蓝色格，再选择攻击或战技。' : '账册由澜携带。车队需要3格内有伙伴照应，才会在回合末前进。');
+  if (b.field?.staged) {
+    const orders = mission === 'foundry'
+      ? '第一道闸复位会引来巡兵。最后开闸的人需把水压表送回西岸 B5。'
+      : mission === 'kiln'
+        ? '暖炉车在 B5。每轮可派一位相邻伙伴护送，前进最多 3 格。车到阀旁才可完成供暖，损毁则失败。'
+        : '双灯点亮后，绞盘 J6 和灯塔 M6 各留一人守过敌方阶段。接应完成前必须保住至少两名伙伴。';
+    log(b, orders);
+  }
   if (mission === 'bridge') log(b, `机关预警：第${pulseTurn(b)}回合起，桥面每回合受到5伤害。接近桥东会引起增援响应，抵达前会预告。`, 'danger');
   return b;
 }
@@ -376,8 +442,28 @@ function checkOutcome(b: BattleCore) {
   if (!b.units.some(u => u.side === 'ally' && alive(u))) { b.status = 'lost'; b.reason = '所有伙伴均已撤退。'; return; }
   if (b.field) {
     const f=b.field;
-    if(b.mission==='foundry' && f.opened.length===2){b.status='won';b.reason='双闸复位，盐湾工坊的积水退下了。';}
-    if(b.mission==='kiln' && f.opened.length && (f.priority==='ward' ? f.held>=2 : !b.units.some(u=>u.id==='overseer'&&alive(u)))) {
+    if (b.mission === 'beacon' && f.staged && !f.held && b.units.filter((u) => u.side === 'ally' && alive(u)).length < 2) {
+      b.status = 'lost'; b.reason = '只剩一人，无法同时照应绞盘与灯塔。可回溯救下伙伴。'; return;
+    }
+    if (b.mission === 'beacon' && f.opened.includes('signal')) {
+      b.status = 'won';
+      b.reason = b.cache ? '两盏引灯划出航道。最后一艘船靠岸，礁石边的小艇也回来了。' : '归航信号穿过雾墙，船队沿着两盏引灯驶进盐湾港。';
+    }
+    if (b.mission === 'foundry' && f.carrier) {
+      const carrier = b.units.find((u) => u.id === f.carrier)!;
+      if (!alive(carrier)) {
+        const next = b.units.filter((u) => u.side === 'ally' && alive(u)).sort((a, c) => distance(carrier, a) - distance(carrier, c))[0];
+        f.carrier = next.id;
+        log(b, carrier.name + '撤退，' + next.name + '接过水压表。请送回西岸 B5。', 'danger');
+      }
+    }
+    if (b.mission === 'foundry' && (f.staged ? f.opened.includes('gauge') : f.opened.length === 2)) {
+      b.status = 'won'; b.reason = '双闸复位，盐湾工坊的积水退下了。';
+    }
+    if (b.mission === 'kiln' && f.staged && !heaterCart(b)?.hp) {
+      b.status = 'lost'; b.reason = '暖炉车损毁，余热不足以送到对岸。可回溯到护送前。'; return;
+    }
+    if(b.mission==='kiln' && (!f.staged || cartDelivered(b)) && f.opened.length && (f.priority==='ward' ? f.held>=2 : !b.units.some(u=>u.id==='overseer'&&alive(u)))) {
       b.status='won'; b.reason=f.priority==='ward'?'南阀稳压，两间病舍点起了炉火。':'北泵恢复供暖，守井人撤下了封锁。';
     }
     return;
@@ -412,6 +498,7 @@ export function wagonAdvance(b: BattleCore, wagon: Unit, steps: number) {
   return endX - wagon.x;
 }
 export function wagonStatus(b:BattleCore,wagon:Unit) {
+  if (wagon.id === 'heater') return cartProgress(b);
   if(wagon.escaped)return '已抵达';
   if(!alive(wagon))return '损毁';
   if(b.units.some(u => u.side==='enemy' && alive(u) && distance(u,wagon)<=2))return '附近有敌';
@@ -428,7 +515,97 @@ function advanceWagon(b:BattleCore,wagon:Unit,steps:number) {
   else log(b, `${wagon.name}前方受阻，请为道路留出空位。`, 'danger');
 }
 
+function harborAid(b: BattleCore, source: 'north' | 'south' | 'ward') {
+  const shield = source === 'north';
+  const origin = shield ? '北灯' : source === 'south' ? '南灯' : '病舍';
+  for (const ally of b.units) {
+    if (ally.side !== 'ally' || !alive(ally)) continue;
+    const amount = shield ? 6 - ally.shield : Math.min(ally.maxHp - ally.hp, source === 'ward' ? 3 : 8);
+    if (amount <= 0) continue;
+    if (shield) ally.shield += amount;
+    else ally.hp += amount;
+    log(b, origin + '接应，' + ally.name + (shield ? '的护盾补至6。' : '恢复' + amount + '生命。'), shield ? 'success' : 'heal', {
+      target: ally.id, amount,
+      visual: { kind: 'heal', actor: ally.id, target: ally.id, hp: ally.hp, shield: ally.shield, effect: shield ? 'shield' : undefined },
+    });
+  }
+}
+
+function operateHarbor(b: BattleCore, actor: Unit, node: FieldNode) {
+  const first = firstLight(b);
+  let message: string;
+  if (node.id === 'rescue') {
+    b.cache = true;
+    message = '扳动绞盘，把礁石边的小艇拉回码头。战后补给 +2。';
+  } else if (node.id === 'signal') {
+    message = '发出归航信号。雾里响起了回笛。';
+  } else {
+    message = '点亮' + node.name + '，' + (node.id === 'north' ? '北' : '南') + '桥不再受潮水影响。';
+    if (!first) message += node.id === 'north' ? '全队护盾补至至少6。' : '全队恢复8生命。';
+  }
+  b.field!.opened.push(node.id);
+  log(b, actor.name + message, 'success', { visual: { kind: 'interact', actor: actor.id, interaction: 'valve', to: node } });
+  if (!first && (node.id === 'north' || node.id === 'south')) harborAid(b, node.id);
+}
+
+function resolveHarborTide(b: BattleCore) {
+  const rows = beaconTideRows(b);
+  for (const u of b.units) {
+    if (!alive(u) || !rows.includes(u.y) || terrainAt(b.mission, u.x, u.y) !== 'bridge') continue;
+    const power = u.side === 'ally' && b.field?.priority === 'pump' ? 2 : 5;
+    const absorbed = Math.min(power, u.shield), damage = Math.min(power - absorbed, u.hp);
+    u.shield -= absorbed;
+    u.hp -= damage;
+    const protection = absorbed ? '，护盾吸收' + absorbed : '';
+    log(b, '潮水漫过桥面，' + u.name + '受到' + damage + '伤害' + protection + '。', 'danger', {
+      target: u.id, amount: damage, visual: { kind: 'damage', target: u.id, hp: u.hp, shield: u.shield },
+    });
+  }
+  checkOutcome(b);
+  if (b.status === 'playing' && b.field?.priority === 'ward') harborAid(b, 'ward');
+}
+
+function expeditionPatrol(b: BattleCore) {
+  if (b.reinforcements || !b.field || (b.mission !== 'beacon' && b.mission !== 'foundry')) return;
+  const port = b.mission === 'beacon';
+  if (b.turn < 4 && !(b.field.staged && (port ? bothLights(b) : b.field.opened.length))) return;
+  const entrances = port
+    ? [{ x: 13, y: 3 }, { x: 13, y: 7 }, { x: 12, y: 3 }, { x: 12, y: 7 }, { x: 13, y: 4 }, { x: 13, y: 6 }]
+    : b.field.staged
+      ? [{ x: 8, y: 3 }, { x: 8, y: 7 }, { x: 8, y: 4 }, { x: 8, y: 6 }, { x: 9, y: 3 }, { x: 9, y: 7 }]
+      : [{ x: 13, y: 3 }, { x: 13, y: 6 }, { x: 12, y: 3 }, { x: 12, y: 6 }];
+  let count = 0;
+  for (const [i, type] of (['bandit','archer'] as const).entries()) {
+    const p = entrances.find(n => !at(b, n));
+    if (!p) break;
+    b.units.push(enemyUnit(port ? 'beacon-east-' + (i + 1) : 'patrol' + i, type, p.x, p.y, b.difficulty));
+    count++;
+  }
+  b.reinforcements = true;
+  log(b, count ? '东岸来了' + count + '名巡兵，将在下一敌方阶段行动。' : '东岸入口已被封住，巡兵未能登岸。', count ? 'danger' : 'success');
+}
+
 function finishEnemyPhase(b: BattleCore) {
+  if (b.mission === 'beacon') {
+    resolveHarborTide(b);
+    if (b.status !== 'playing') return;
+    const relay = relayPosts(b);
+    if (relay.length && b.field) {
+      const empty = relay.filter((n) => !staffed(b, n));
+      if (!empty.length) {
+        b.field.held = 1;
+        log(b, '两岸灯号相接。现在可在 M6 灯塔一格内发出归航信号。', 'success');
+      } else {
+        log(b, empty.map((n) => n.name).join('、') + '缺人。请在 J6 和 M6 各自一格内同时守过敌方阶段。', 'danger');
+      }
+    }
+    if (b.turn === rescueDeadline && !b.cache) log(b, '断缆漂出了港口，绞盘已经够不到了。仍可继续引航。', 'danger');
+    if (b.turn >= missionLimit(b)) {
+      b.status = 'lost';
+      b.reason = '浓雾封住了港口，船队没能及时等到归航信号。';
+      return;
+    }
+  }
   if (b.mission === 'bridge') {
     for (const w of b.units.filter(u => u.side === 'neutral' && alive(u))) {
       const status=wagonStatus(b,w);
@@ -436,10 +613,10 @@ function finishEnemyPhase(b: BattleCore) {
       else log(b, `${w.name}${status==='附近有敌' ? '附近有敌人，暂时停下' : '等待3格内的伙伴接应'}。`, 'danger');
     }
   }
-  if(b.mission==='kiln' && b.field?.priority==='ward' && b.field.opened.includes('south')){
-    const staffed=b.units.some(u=>u.side==='ally' && alive(u) && distance(u,fieldNodes(b)[0])<=1);
-    b.field.held=staffed?b.field.held+1:0;
-    log(b,staffed?`南阀稳压，连续值守${b.field.held}/2轮。`:'南阀无人接班，需重新连续值守两轮。',staffed?'success':'danger');
+  if(b.mission==='kiln' && b.field?.priority==='ward' && b.field.held<2 && b.field.opened.includes('south')){
+    const occupied = staffed(b, fieldNodes(b)[0]);
+    b.field.held = occupied ? Math.min(2, b.field.held + 1) : 0;
+    log(b,occupied?`南阀稳压，连续值守${b.field.held}/2轮。`:'南阀无人接班，需重新连续值守两轮。',occupied?'success':'danger');
     checkOutcome(b); if(b.status!=='playing') return;
   }
   if (b.mission === 'testimony' && b.turn >= missionLimit(b)) {
@@ -453,14 +630,13 @@ function finishEnemyPhase(b: BattleCore) {
       log(b, `调配器脉冲：${u.name}受到${damage}伤害${absorbed ? `，护盾吸收${absorbed}` : ''}。`, 'danger', { target: u.id, amount: damage, visual: { kind: 'damage', target: u.id, hp: u.hp, shield: u.shield } });
     }
   }
-  if (b.mission==='foundry' && b.turn===4 && !b.reinforcements) {
-    const entrances=[{x:13,y:3},{x:13,y:6},{x:12,y:3},{x:12,y:6}];
-    for(const [i,type] of (['bandit','archer'] as const).entries()){
-      const p=entrances.find(n=>!at(b,n));
-      if(p) b.units.push(enemyUnit('patrol'+i,type,p.x,p.y,b.difficulty));
-    }
-    b.reinforcements=true;log(b,'东岸巡兵已响应，下一敌方阶段开始行动。','danger');
+  if (b.mission === 'beacon' && b.turn === 3 && !b.reinforcements) {
+    log(b, '雾里传来脚步声。下回合将有两名巡兵从东岸 N4、N8 附近登岸。', 'danger');
   }
+  if (b.mission === 'beacon' && b.turn === rescueDeadline && !b.cache) {
+    log(b, '绞盘上的缆绳快放尽了。要救小艇，请在本回合结束前赶到 J6。', 'danger');
+  }
+  expeditionPatrol(b);
   if (b.mission === 'testimony' && b.turn === 3 && !b.reinforcements) {
     const gates = [{ x: 12, y: 3 }, { x: 12, y: 6 }, { x: 13, y: 4 }, { x: 13, y: 5 }];
     for (const [index, type] of (['bandit', 'archer'] as const).entries()) {
@@ -481,7 +657,7 @@ function finishEnemyPhase(b: BattleCore) {
     log(b, '敌方增援已经抵达；将在下一敌方阶段行动。', 'danger');
   }
   if (b.mission === 'bridge' && b.turn === pulseTurn(b) - 1 && !b.device) log(b, '调配器即将脉冲：下回合起，桥面单位每回合受到5伤害，护盾可吸收。', 'danger');
-  for (const u of b.units) if (u.side === 'ally') { u.moved = false; u.acted = false; u.start = null; }
+  for (const u of b.units) if (u.side === 'ally') { u.moved = false; u.acted = false; u.start = null; delete u.turnDistance; }
   b.phase = 'player'; b.cursor = 0;
   log(b, `第${b.turn}回合 · 我方阶段。`);
   checkOutcome(b);
@@ -495,10 +671,15 @@ export function enemyPlan(b: BattleCore, actor: Unit) {
   const reachable = canMove ? movement(b, actor) : new Map([[key(actor), 0]]);
   let best: { p: Point; target: Unit; score: number; attack: CombatForecast } | null = null;
   const rally = order.rally ?? targets.find(target => distance(actor, target) === closest);
-  const points = postPositions(order, Array.from(reachable.keys(), k => {
+  let points = postPositions(order, Array.from(reachable.keys(), k => {
     const [x, y] = k.split(',').map(Number);
     return { x, y };
   }), distance);
+  if (b.mission === 'beacon') {
+    const tide = beaconTideRows(b);
+    const dry = points.filter((p) => !tide.includes(p.y) || terrainAt(b.mission, p.x, p.y) !== 'bridge');
+    if (dry.length) points = dry;
+  }
   let destination = points[0] ?? { x: actor.x, y: actor.y };
   for (const p of points) {
     const temp = { ...actor, ...p };
@@ -540,6 +721,10 @@ function enemyStep(b: BattleCore) {
   checkOutcome(b);
 }
 
+function announceEliteChanges(before: BattleCore, after: BattleCore) {
+  for (const change of eliteChanges(before,after)) log(after,change.text,change.danger?'danger':'info',{unit:change.unit});
+}
+
 export function battleReducer(current: Battle, action: BattleAction): Battle {
   if (action.type === 'REWIND') {
     if ((current.phase !== 'player' && current.status === 'playing') || current.rewinds <= 0 || !current.past[action.index]) return current;
@@ -551,7 +736,7 @@ export function battleReducer(current: Battle, action: BattleAction): Battle {
   if (current.status !== 'playing') return current;
   if (action.type === 'ENEMY_STEP') {
     if (current.phase !== 'enemy') return current;
-    const next = clone(current); enemyStep(next); return next;
+    const next = clone(current); enemyStep(next); announceEliteChanges(current,next); return next;
   }
   if (current.phase !== 'player') return current;
   const b = clone(current);
@@ -578,12 +763,14 @@ export function battleReducer(current: Battle, action: BattleAction): Battle {
   if (action.type === 'MOVE') {
     if (actor.moved || distance(actor, action) === 0 || !movement(b, actor).has(key(action))) return current;
     checkpoint(b, `${actor.name}移动`);
+    // Other actions commit the move (clearing start), but its distance still powers a rush.
+    actor.turnDistance = distance(actor, action);
     actor.start = { x: actor.x, y: actor.y }; actor.x = action.x; actor.y = action.y; actor.moved = true;
     log(b, `${actor.name}移动至${String.fromCharCode(65 + action.x)}${action.y + 1}。`, 'info', { unit: actor.id, visual: { kind: 'move', actor: actor.id, from: actor.start!, to: { x: action.x, y: action.y } } });
   } else if (action.type === 'CANCEL_MOVE') {
     if (!actor.start || at(b, actor.start)) return current;
     const from = { x: actor.x, y: actor.y };
-    actor.x = actor.start.x; actor.y = actor.start.y; actor.start = null; actor.moved = false;
+    actor.x = actor.start.x; actor.y = actor.start.y; actor.start = null; actor.moved = false; delete actor.turnDistance;
     if (b.tactics?.warned && !b.reinforcements && !b.units.some(u => u.side !== 'enemy' && alive(u) && u.x >= 6)) {
       let firstMove = b.past.length - 1;
       while (firstMove > 0 && b.past[firstMove - 1].label.endsWith('移动')) firstMove--;
@@ -598,17 +785,37 @@ export function battleReducer(current: Battle, action: BattleAction): Battle {
   } else if (action.type === 'COMBAT') {
     const target = b.units.find(u => u.id === action.target);
     if (!target || !targetLegal(b, actor, target, action.mode)) return current;
-    if (action.mode === 'skill' && actor.hero && HEROES[actor.hero].signature.kind === 'heal' && !effectiveAid(b, actor, target)) return current;
-    checkpoint(b, `${actor.name}使用${action.mode === 'skill' && actor.hero ? HEROES[actor.hero].signature.name : actor.weapon}`);
+    if (isAid(actor,action.mode) && !effectiveAid(b, actor, target, action.mode)) return current;
+    checkpoint(b, `${actor.name}使用${abilityFor(actor,action.mode)?.name ?? actor.weapon}`);
     b.units.forEach(u => { u.start = null; });
     executeCombat(b, actor, target, action.mode);
   } else if (action.type === 'OPERATE') {
     const node=fieldNodes(b).find(n=>n.id===action.node);
     if (!b.field || !node || !operable(b,actor,node)) return current;
     checkpoint(b,actor.name+'操作'+node.name);
-    b.field.opened.push(node.id); actor.xp+=18; actor.acted=true;
+    if (node.id === 'heater') {
+      const cart = heaterCart(b)!, to = cartDestination(b, actor)!;
+      const from = { x: cart.x, y: cart.y };
+      Object.assign(cart, to);
+      b.field.pushed = b.turn;
+      log(b, actor.name + '护送暖炉车至' + gridLabel(to) + (cartDelivered(b) ? '，已抵达供暖阀。' : '，下一轮可继续护送。'), 'success',
+        { visual: { kind: 'move', actor: cart.id, from, to } });
+    } else if (b.mission === 'beacon') {
+      const before = relayPosts(b).length;
+      operateHarbor(b, actor, node);
+      if (!before && relayPosts(b).length) log(b, '双灯点亮。绞盘 J6 和灯塔 M6 各需一人在一格内守过敌方阶段。救援可选。', 'info');
+    } else {
+      b.field.opened.push(node.id);
+      const text = node.id === 'gauge' ? actor.name + '把水压表送回西岸。' : actor.name + '完成了' + node.name + '的校验。';
+      log(b,text,'success',{visual:{kind:'interact',actor:actor.id,interaction:'valve',to:node}});
+      if (b.field.staged && b.mission === 'foundry' && b.field.opened.length === 2) {
+        b.field.carrier = actor.id;
+        log(b, '双闸复位，' + actor.name + '拿到了水压表。请护送至西岸 B5 一格内交表。', 'success');
+      }
+    }
+    if (b.field.staged) expeditionPatrol(b);
+    actor.xp+=18; actor.acted=true;
     b.units.forEach(u=>{u.start=null});
-    log(b,actor.name+'完成了'+node.name+'的校验。','success',{visual:{kind:'interact',actor:actor.id,interaction:'valve',to:node}});
   } else if (action.type === 'RALLY') {
     const recipients=rallyRecipients(b,actor);
     if (!b.field || !b.field.charges || !recipients.length) return current;
@@ -652,6 +859,7 @@ export function battleReducer(current: Battle, action: BattleAction): Battle {
     b.units.forEach(u => { u.start = null; }); actor.acted = true;
   }
   warnBridgeEvents(b); checkOutcome(b);
+  announceEliteChanges(current,b);
   return b;
 }
 

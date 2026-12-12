@@ -1,7 +1,10 @@
 import type { PlaybackCue, PlaybackStep } from './playback';
+import { abilityFor } from './career-arts';
 import type { Unit } from './types';
 
 export function usesProjectile(u: Unit, mode: PlaybackCue['mode']) {
+  if (mode === 'art') return u.magic || u.range[0] > 1 || (abilityFor(u,mode)?.range[1] ?? 1) > 1;
+  if (mode === 'skill' && u.hero && ['ganning','freyr','cangjing','chiqian'].includes(u.hero)) return false;
   return u.magic || u.range[0] > 1 || (mode === 'skill' && u.hero !== 'zhao' && u.hero !== 'guanyu');
 }
 
@@ -13,7 +16,7 @@ export function shotWeight(cue: PlaybackCue): number {
 }
 export function actionTiming(step: PlaybackStep) {
   const u=step.before.units.find(u=>u.id===step.actor);
-  if(step.kind==='strike') return u?.magic ? {duration:2050,impact:.64} : u && u.range[0]>1 ? {duration:1700,impact:.6} : {duration:step.mode==='skill'?2100:1550,impact:.53};
+  if(step.kind==='strike') return u?.magic ? {duration:2050,impact:.64} : u && (u.range[0]>1 || (step.mode==='art' && usesProjectile(u,step.mode))) ? {duration:1700,impact:.6} : {duration:step.mode==='skill'||step.mode==='art'?2100:1550,impact:.53};
   return {duration:step.kind==='heal'?1900:step.duration,impact:step.kind==='heal'?.58:step.impact};
 }
 export function attackPose(cue: PlaybackCue): number {

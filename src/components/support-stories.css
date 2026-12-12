@@ -30,6 +30,78 @@
 .vow-history {
   display: block;
 }
+.vow-follow {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  background: #e3eddf;
+  border: 1px solid #88a290;
+  color: #255043;
+  padding: 10px 12px;
+  font: 600 15px/1.6 var(--serif);
+  text-align: left;
+}
+.vow-follow:hover {
+  background: #d6e8d0;
+}
+.vow-follow svg:last-child {
+  margin-left: auto;
+}
+.vow-context {
+  display: block;
+  margin: 8px 0;
+  font: 13px/1.6 var(--serif);
+  color: #5b634c;
+}
+.vow-quote .vow-context {
+  margin-top: 0;
+}
+.vow-list small b {
+  color: #255043;
+  font-size: 13px;
+}
+.vow-archive {
+  margin-top: 14px;
+}
+.vow-archive details {
+  border-bottom: 1px solid #b49e746b;
+  padding: 4px 0;
+}
+.vow-archive summary {
+  font: 600 15px/1.8 var(--serif);
+  cursor: pointer;
+  color: #30574b;
+  padding: 6px;
+}
+.vow-archive summary:hover,
+.vow-archive details[open] summary {
+  background: #3869580e;
+}
+.vow-archive h4 {
+  margin: 12px 0;
+  font: 600 16px/1.45 var(--serif);
+  color: #755427;
+}
+.vow-archive details p {
+  padding-inline: 8px;
+  font: 14px/1.8 var(--serif);
+}
+.vow-archive .vow-history {
+  border-left: 2px solid #b79c6f;
+  font-weight: 600;
+}
+.vow-ending {
+  margin: 14px 0;
+  padding: 3px 10px;
+  background: #e5eadc;
+  border-left: 3px solid #527264;
+}
+.vow-ending h4 {
+  color: #315548;
+  padding-inline: 8px;
+}
 .vow-echo {
   border-left: 2px solid #a58146;
   padding-left: 11px;

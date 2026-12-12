@@ -27,7 +27,13 @@ const GROUNDS = {
 } as const;
 
 const fullField = squareBattlefield(Array.from({length:15}, (_,i)=>i*106), Array.from({length:11}, (_,i)=>i*106));
-export const BATTLEFIELDS = { foundry:fullField, kiln:fullField, ...GROUNDS, testimony: GROUNDS.training, warrant: GROUNDS.training };
+export const BATTLEFIELDS = { foundry:fullField, kiln:fullField, beacon:fullField, ...GROUNDS, testimony: GROUNDS.training, warrant: GROUNDS.training };
+
+export function channelTile(mission: MissionId, x: number, y: number) {
+  if (x !== 6 && x !== 7) return undefined;
+  const rows = mission === 'beacon' ? [2, 5, 8] : mission === 'foundry' ? [3, 7] : mission === 'bridge' ? [4, 5] : null;
+  if (rows) return rows.includes(y) ? 'bridge' : 'water';
+}
 
 export function backdropProjection(mission: MissionId) {
   const map = BATTLEFIELDS[mission], source = map.artwork;
@@ -44,6 +50,7 @@ export function backdropProjection(mission: MissionId) {
 }
 
 export function sceneryBlocked(mission: MissionId, x: number, y: number): boolean {
+  if (mission === 'beacon') return [0,1,12,13].includes(x) && [0,1,8,9].includes(y);
   if (mission === 'foundry') return [0,13].includes(x) && [0,1,8,9].includes(y);
   if (mission === 'kiln') return [1,2,10,11].includes(x) && [0,9].includes(y);
   if (mission !== 'bridge') {
@@ -103,7 +110,7 @@ export function repairSceneryPositions(b: BattleCore) {
     if (u.hp <= 0 || u.escaped || !sceneryBlocked(b.mission, u.x, u.y)) continue;
     const candidates: Point[] = [];
     for (let y = 0; y < 10; y++) for (let x = 0; x < 14; x++) {
-      const water = b.mission === 'bridge' && [6, 7].includes(x) && ![4, 5].includes(y);
+      const water = channelTile(b.mission, x, y) === 'water';
       if (!water && !sceneryBlocked(b.mission, x, y) && !occupied.has(`${x},${y}`)) candidates.push({ x, y });
     }
     candidates.sort((a, c) => (Math.abs(a.x - u.x) + Math.abs(a.y - u.y)) - (Math.abs(c.x - u.x) + Math.abs(c.y - u.y)));

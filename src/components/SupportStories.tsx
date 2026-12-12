@@ -5,13 +5,21 @@ import { activeParty } from '../game/expedition';
 import { displayName } from '../game/finale';
 import { storyFormation } from '../game/partnership';
 import { supportStories, answerEffect, type SupportStory } from '../game/support-stories';
+import { continuation, replyChapter } from '../game/support-echo';
 import type { Campaign, CampaignAction } from '../game/types';
 import { Modal } from './Modal';
 import { Portrait } from './Portrait';
 import './support-stories.css';
 
 type Props = { state: Campaign; dispatch: (action: CampaignAction) => void; onDeploy: () => void };
-const backdrop = ['', 'bridge', 'council', 'expedition/dispatch', 'expedition/kiln'];
+const backdrop = [
+  '',
+  'bridge',
+  'council',
+  'expedition/dispatch',
+  'expedition/kiln',
+  'expedition/beacon-camp',
+];
 const joined = (state: Campaign, story: SupportStory) => story.pair.every((id) => !!state.roster[id]);
 
 function Chapter({
@@ -20,17 +28,24 @@ function Chapter({
   story,
   back,
   onDeploy,
-}: Props & { story: SupportStory; back: () => void }) {
+  following,
+  switchPart,
+}: Props & { story: SupportStory; back: () => void; following: boolean; switchPart: () => void }) {
   const saved = state.supportChoices?.[story.id];
-  const progressId = 'support-' + story.id;
-  const [replay, setReplay] = useState<number>();
-  const index = Math.min(story.lines.length - 1, replay ?? state.storyProgress?.[progressId] ?? 0);
+  const sequel = continuation(state, story);
+  const follow = following ? sequel : undefined;
+  const scene = follow ?? story;
+  const progressId = follow?.progressId ?? 'support-' + story.id;
+  const [replay, setReplay] = useState<number | undefined>(follow?.saved ? 0 : undefined);
+  const index = Math.min(scene.lines.length - 1, replay ?? state.storyProgress?.[progressId] ?? 0);
   const answer = saved === undefined ? undefined : story.answers[saved];
-  const decided = !!answer && replay === undefined;
-  const [who, line] = decided ? answer.reply : story.lines[index];
-  const last = index === story.lines.length - 1;
+  const reply = follow?.saved ? follow.answers[follow.saved.choice] : undefined;
+  const chosen = follow ? reply : answer;
+  const decided = !!chosen && replay === undefined;
+  const [who, line] = decided ? (reply ? [1 as const, reply.reply] : answer!.reply) : scene.lines[index];
+  const last = index === scene.lines.length - 1;
   const update = (i: number) => {
-    if (answer) setReplay(i);
+    if (chosen) setReplay(i);
     else dispatch({ type: 'STORY_PROGRESS', id: progressId, index: i });
   };
   const party = activeParty(state);
@@ -45,7 +60,7 @@ function Chapter({
           短篇目录
         </button>
         <span>
-          {story.place}　{decided ? '已约定' : index + 1 + ' / ' + story.lines.length}
+          {scene.place}　{decided ? (follow ? '已回信' : '已约定') : index + 1 + ' / ' + scene.lines.length}
         </span>
       </div>
       <div
@@ -53,7 +68,7 @@ function Chapter({
         style={{
           backgroundImage:
             'linear-gradient(0deg,#182a3990,transparent 65%), url("/assets/' +
-            backdrop[story.chapter] +
+            backdrop[scene.chapter] +
             '.webp")',
         }}
       >
@@ -65,12 +80,18 @@ function Chapter({
         ))}
       </div>
       <div className="vow-quote" aria-live="polite">
+        {follow && (
+          <small className="vow-context">
+            第{follow.chapter}章 · {answer?.label} ·{' '}
+            {follow.victories ? '协作获胜 ' + follow.victories + ' 场' : '尚无协作胜场'}
+          </small>
+        )}
         <b>{displayName(state, story.pair[who])}</b>
         <p>{line}</p>
       </div>
       {!decided && (
         <>
-          {!last || answer ? (
+          {!last || chosen ? (
             <div className="vow-controls">
               <button className="text-button" disabled={!index} onClick={() => update(index - 1)}>
                 上一句
@@ -79,26 +100,42 @@ function Chapter({
                 className="button primary support-next"
                 onClick={() => (last ? setReplay(undefined) : update(index + 1))}
               >
-                {last ? '查看约定' : '继续'}
+                {last ? (follow ? '查看回信' : '查看约定') : '继续'}
                 <ArrowRight size={16} />
               </button>
             </div>
           ) : (
             <div className="vow-decide">
-              <small>本篇的约定选定后无法更改。需结伴并保持两格以内，选择后仍可自行编队。</small>
+              <small>
+                {follow
+                  ? '回信决定这两人在归航后的故事，选定后无法更改。原约定的战斗效果保留。'
+                  : '本篇的约定选定后无法更改。需结伴并保持两格以内，选择后仍可自行编队。'}
+              </small>
               <div>
-                {story.answers.map((item, i) => (
-                  <button
-                    key={item.label}
-                    onClick={() =>
-                      dispatch({ type: 'SUPPORT_CHOICE', story: story.id, choice: i === 0 ? 0 : 1 })
-                    }
-                  >
-                    <strong>{item.label}</strong>
-                    <small>{answerEffect(item)}</small>
-                    {item.effect === 'escort' && <small>仅断桥护送与公开听证有车队</small>}
-                  </button>
-                ))}
+                {follow
+                  ? follow.answers.map((item, i) => (
+                      <button
+                        className="vow-follow-choice"
+                        key={item.label}
+                        onClick={() =>
+                          dispatch({ type: 'SUPPORT_REPLY', story: story.id, choice: i === 0 ? 0 : 1 })
+                        }
+                      >
+                        {item.label}
+                      </button>
+                    ))
+                  : story.answers.map((item, i) => (
+                      <button
+                        key={item.label}
+                        onClick={() =>
+                          dispatch({ type: 'SUPPORT_CHOICE', story: story.id, choice: i === 0 ? 0 : 1 })
+                        }
+                      >
+                        <strong>{item.label}</strong>
+                        <small>{answerEffect(item)}</small>
+                        {item.effect === 'escort' && <small>仅断桥护送与公开听证有车队</small>}
+                      </button>
+                    ))}
               </div>
               <button className="text-button" onClick={() => update(index - 1)}>
                 上一句
@@ -107,7 +144,26 @@ function Chapter({
           )}
         </>
       )}
-      {decided && (
+      {decided && reply && (
+        <>
+          <div className="vow-details">
+            <strong>
+              <Check size={15} />
+              {reply.label}
+            </strong>
+            <p>归航后可在「伙伴与羁绊」查看两人的结局。战历增长不会改写这封信。</p>
+          </div>
+          <div className="vow-controls">
+            <button className="text-button" onClick={() => setReplay(0)}>
+              回看续篇
+            </button>
+            <button className="button primary" onClick={switchPart}>
+              返回约定与编队
+            </button>
+          </div>
+        </>
+      )}
+      {decided && answer && !follow && (
         <>
           <div className="vow-details">
             <strong>
@@ -129,6 +185,18 @@ function Chapter({
               </>
             )}
           </div>
+          {sequel ? (
+            <button className="vow-follow" onClick={switchPart}>
+              <BookOpen size={15} />
+              {sequel.saved ? '回看续篇' : state.storyProgress?.[sequel.progressId] ? '继续阅读' : '阅读续篇'}
+              《{sequel.title}》
+              <ArrowRight size={15} />
+            </button>
+          ) : (
+            <small className="vow-context">
+              第{replyChapter(state, story)}章可读续篇，协作胜场会改变对话。
+            </small>
+          )}
           <div className="vow-controls">
             <button className="text-button" onClick={() => setReplay(0)}>
               回看对话
@@ -152,6 +220,8 @@ function Chapter({
 
 function Collection({ state, dispatch, onDeploy, close }: Props & { close: () => void }) {
   const [story, setStory] = useState<SupportStory>();
+  const [following, setFollowing] = useState(false);
+  const scene = story && following ? continuation(state, story) : story;
   useEffect(() => {
     const escape = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -163,23 +233,30 @@ function Collection({ state, dispatch, onDeploy, close }: Props & { close: () =>
     return () => document.removeEventListener('keydown', escape);
   }, [close]);
   return createPortal(
-    <Modal wide title={story?.title ?? '支援短篇'} onClose={close}>
+    <Modal wide key={scene?.title} title={scene?.title ?? '支援短篇'} onClose={close}>
       {story ? (
         <Chapter
-          key={story.id}
           state={state}
           dispatch={dispatch}
           onDeploy={onDeploy}
           story={story}
-          back={() => setStory(undefined)}
+          following={following}
+          switchPart={() => setFollowing(!following)}
+          back={() => {
+            setStory(undefined);
+            setFollowing(false);
+          }}
         />
       ) : (
         <div className="vow-index">
-          <p>两人到队即可阅读，无需活动点。选择约定后，让他们结伴出战，在两格内按约配合。</p>
+          <p>
+            两人到队即可阅读，无需活动点。约定战术后，下章开启续篇。协作胜利会改变对话，第五章也能补读和回信。
+          </p>
           <div className="vow-list">
             {supportStories.map((item) => {
               const ready = joined(state, item);
               const read = state.supportChoices?.[item.id] !== undefined;
+              const sequel = continuation(state, item);
               const progress = state.storyProgress?.['support-' + item.id] ?? 0;
               return (
                 <button key={item.id} disabled={!ready} onClick={() => setStory(item)}>
@@ -194,8 +271,14 @@ function Collection({ state, dispatch, onDeploy, close }: Props & { close: () =>
                         <>
                           <LockKeyhole size={12} />第{item.chapter}章解锁
                         </>
+                      ) : sequel ? (
+                        sequel.saved ? (
+                          '已回信 · 可回看'
+                        ) : (
+                          <b>新续篇 · 待回信</b>
+                        )
                       ) : read ? (
-                        '已约定 · 可回看'
+                        '已约定 · 第' + replyChapter(state, item) + '章续篇'
                       ) : progress ? (
                         '接续上次对话'
                       ) : (
@@ -220,7 +303,10 @@ function Collection({ state, dispatch, onDeploy, close }: Props & { close: () =>
 export function SupportStories(props: Props) {
   const [open, setOpen] = useState(false);
   const unread = supportStories.filter(
-    (story) => joined(props.state, story) && props.state.supportChoices?.[story.id] === undefined,
+    (story) =>
+      joined(props.state, story) &&
+      (props.state.supportChoices?.[story.id] === undefined ||
+        (!!continuation(props.state, story) && !props.state.supportReplies?.[story.id])),
   ).length;
   const close = () => setOpen(false);
   return (

@@ -1,0 +1,78 @@
+{
+  "shared": "Create a single professional game production 2D character animation cel atlas on a fully transparent alpha background, landscape 1536x1024. Exactly eight distinct hand-drawn full-body poses of THE SAME adult person, two rows of FOUR, arranged like 4 columns x 2 rows of isolated stickers. No gridlines, no visible borders or labels, no numbers, no text, no icons, no ground or shadows, only the characters. Cell centers at 12.5%,37.5%,62.5%,87.5% width, 25% and 75% height. Even horizontal and vertical gutters of empty transparent pixels; no contact between any figures. Keep entire person from top of head to soles with all clothing, props and extremities INSIDE each cell. Each pose follows the same proportions, about 7 heads tall, adult realistic fantasy proportions. All face to the RIGHT in clean 3/4 profile as in a tactical battlescreen. Beautiful clear hand-inked contour, detailed classic 90s painted fantasy JRPG illustration, clean ink shadows and softly layered vibrant gouache color blocks, controlled highlights, legible silhouette even when small. No 3D, no chibi, no vignette, no particles, no loose elements. Maintain model and color consistency across poses. Actual dynamic differences in arms and legs. TOP row from LEFT to RIGHT: 1 standing relaxed, watchful, both feet planted; 2 walking right long step left foot leading; 3 walking right opposite step right foot leading, cloak billowing; 4 flinching and leaning back, head tilted away, feet braced. BOTTOM row from LEFT to RIGHT: 5 preparing for action, 6 peak action, 7 recovery follow-through, 8 slumped on one knee with head bowed. No duplicates.  These are entirely original designs from a fantasy port. Human historical characters use authentic dress. For automatons retain their nonhuman specific shape, feet and limbs. Keep wide gutters. Truly clear transparent background with no color, no shading, no drop shadow, bleed or loose bits. ",
+  "portrait": "A wide 1536x1024 production sheet of SIX DIFFERENT completely separate character close-up dialogue portraits on actual transparent alpha. 3 equally spaced columns, 2 rows. Each is a centered standalone half bust with FULL top of head, separated from all other characters by significant empty transparent space on all sides. No shadow, border, text, nameplate, ground, framing, panel lines or backgrounds. Front or slightly three-quarter view, detailed attentive eyes and expressive faces. Consistent head scale with ample clear space above each head. Only show head to middle chest. Props can be cropped below shoulders. Beautiful detailed fantasy tactical RPG cutscene portraits drawn by hand using thin sharp dark sepia ink contours, warm painterly gouache and polished anime facial detail, richly varied bright cloth highlights and delicate texture. No 3D, no miniature, no chibi. Read from left to right, top row then bottom row. Precisely these six. ",
+  "desc": {
+    "sangyu": [
+      "Young adult port apothecary, warm brown skin, long thick dark chestnut braid over her shoulder, cream headscarf tied back with a small orange blossom above her ear, sage green apron over ivory bell sleeves and russet skirt, oxblood bandolier of three tiny glass flasks, holding an amber flask.",
+      "uncorks flask, lifts amber flask high to bless, puts flask back into sash"
+    ],
+    "lio": [
+      "Adult academy enchanter in a sculpted ivory red-fox full mask covering entire face with long pointed ears, scarlet leaf markings, short black hair, deep plum academic cloak with ochre braided rope and gold tassels, slate waistcoat and boots. Carries a white folding paper fan.",
+      "cups folded fan close, snaps open a white paper fan towards right, gathers cloak after casting"
+    ],
+    "zhouyu": [
+      "Ancient China, Zhou Yu as a refined handsome adult strategist age 30, clean-shaven thin eyebrows, black hair in a tall topknot secured by a small gold lotus coronet, scarlet silk robe beneath lacquered dark lamellar shoulder armor, streaming vermilion short cape, holding a pale ivory feather fan.",
+      "draws fan across chest, takes a wide commanding step directing fan toward right, lowers it to waist"
+    ],
+    "cangjing": [
+      "An original towering broad mechanical dock custodian with an unmistakable stylized navy blue whale-shaped head, tiny luminous porthole eyes, large fluted cream whale chin, riveted deep blue enamel body plates edged in bronze, a gold ships wheel on one shoulder, heavy rectangular brass forearms, two short piston legs. Entirely mechanical, no human features.",
+      "braces its massive fists, lunges right ramming with armored shoulder, recovers into a low guard"
+    ],
+    "longji": [
+      "Classical Chinese myth immortal Princess Longji, serene adult East Asian woman long dark hair in a double ring updo with pearl droplets and silver lotus pins, seafoam and pale blue long silk layered hanfu, thin lilac floating shawl attached to arms, cradling a small white porcelain ewer.",
+      "cradles vessel to heart, raises ewer overhead extending other palm to bless, inclines into a graceful bow"
+    ],
+    "heimdall": [
+      "Ancient Norse watchman Heimdall, an older powerful man with rich dark brown skin, white braided beard, simple conical gold nasal helm, cream sheepskin mantle over deep forest green tunic, fine bronze chainmail, ochre trim. A thick curved golden signal horn at his belt and a round green shield with sunburst inlay.",
+      "grasps his horn, blows the curved horn facing right, crouches behind shield"
+    ],
+    "cenfeng": [
+      "A lithe adult woman courier on the northern coast, windblown short black hair with one white forelock, ochre yellow hood folded back, flowing short turquoise scarf, padded navy jerkin, leather thigh boots, small quiver of red-fletched arrows, carries a compact recurved bow.",
+      "draws bow, releases bowstring leaning forward, lowers the bow while looking downrange"
+    ],
+    "kira": [
+      "A scholar in a white barn-owl full mask with round turquoise glass lenses over each eye, voluminous dusty blue cape pinned with a copper crescent brooch, purple hood, ivory and lavender layered robes and boots, carries open copper-bound grimoire. Face entirely masked.",
+      "opens book, lifts tome casting with outstretched palm, closes tome"
+    ],
+    "yueying": [
+      "Huang Yueying, ancient Chinese woman engineer in her early thirties. Wavy chestnut hair in an asymmetric high bun with two jade hairpins, bright intelligent eyes and wheat skin. Mustard gold short robe with teal wide sash and deep green skirt, walnut shoulder guards, handmade compact wooden repeating crossbow carried across torso.",
+      "cocks mechanism, leans forward extending device toward right, lowers device with both arms"
+    ],
+    "chiqian": [
+      "Entirely mechanical little bronze harbor automaton shaped like a red king crab, bright coral red lacquer carapace, gold studs, two huge orange red pincers with brass hubs, glowing blue stalk eyes, four compact bronze crab legs. Nonhuman, very distinctive silhouette.",
+      "raises claws high, thrusts one open pincer dramatically forward to right, lowers both pincers crouching"
+    ],
+    "tianhua": [
+      "Huang Tianhua of classical Chinese mythology as a strong adult celestial general, thick black hair in high ponytail with red headband, square jaw clean shaven, bright cobalt and gold tiger-face shoulder armor, warm orange silk scarf, short split robes, a pair of short ceremonial silver maces.",
+      "winds both arms back, lunges with one mace toward right, braces as the swing finishes"
+    ],
+    "freya": [
+      "Ancient Norse goddess Freyja portrayed as an adult woman with warm freckles, copper-red crown braids trailing to her waist, pale grey falcon-feather mantle, emerald layered gown with bronze brooches, amber bead necklace, holds a small gold lyre.",
+      "cradles lyre, opens shoulders strumming lyre with lifted hand, gently lowers head to instrument"
+    ],
+    "suiyu": [
+      "Original young adult coastal rescuer with short curly black hair, dark brown skin and a weathered straw sailor hat with turquoise ribbon, rolled white shirt sleeves, indigo cropped trousers, orange waist sash, sea-green shoulder cape, rope coil worn diagonally and a heavy white and red life ring.",
+      "pulls life ring close, pushes the rescue ring forward in both arms, leans back hauling rope"
+    ],
+    "moran": [
+      "An adult forest diviner with an intricate dark wooden stag mask, short forked ivory antlers and cyan glass eyes, face entirely concealed, olive hooded cloak with stitched copper fern embroidery, deep maroon tunic, leather gloves, carries carved black staff tipped with a large faceted green stone.",
+      "lifts staff overhead, thrusts emerald staff forward, pulls staff back close to chest"
+    ],
+    "ganning": [
+      "Ancient Chinese historical river pirate captain Gan Ning as a muscular man in his thirties, messy black topknot and narrow mustache, red headband, bells on a broad brass belt, blue and white wave-patterned silk shawl over one shoulder, dark leather river armor, loose black trousers, wields a short curved dao.",
+      "draws dao backward, deep lunging horizontal slash to right, low bent follow through"
+    ],
+    "yinsuo": [
+      "A man-sized clockwork messenger ray automaton with a sculpted metallic manta ray head atop a slim upright bipedal body, sweeping silver fins folded along its back like a cape, opalescent silver and turquoise geometric shell, amber single round lens eye, two slender brass legs and a small blue light emitter on each wrist. Fully mechanical, nonhuman.",
+      "draws wrists inward, spreads folded fins as one wrist aims forward, tucks arms and fins back"
+    ],
+    "yunxiao": [
+      "Classical Chinese immortal Yunxiao, regal adult woman with a calm gaze and long silver-white hair in tall elaborate updo with a gold cloud-shaped tiara, trailing violet and indigo silk robes embroidered with golden clouds, long white silk sleeves, presents a small ornate gold bowl at waist level.",
+      "cradles bowl, extends palm and turns golden vessel outward, swirls sleeve back"
+    ],
+    "freyr": [
+      "Freyr from ancient Norse folklore. Broad-shouldered rugged adult farmer lord with blond beard, golden wheat hair in a single plait, simple bronze boar-head circlet, warm ochre wool cloak over moss green tunic and bronze scale cuirass, carries a short glowing gold sword carved with grain motifs.",
+      "raises golden blade, sweeping forward cut as he steps out, dips blade in recovery"
+    ]
+  }
+}

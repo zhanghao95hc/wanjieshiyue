@@ -1,7 +1,8 @@
 import { OrderPins } from './Recon';
+import { EliteBadge } from './EliteState';
 import { worldPoint } from '../game/director';
 import { actorArt,principal,equipmentLabel } from '../game/actor-art';
-import { fieldNodes } from '../game/expedition';
+import { fieldNodes, fieldMarker, beaconTideRows } from '../game/expedition';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ComponentProps } from 'react';
 import { Camera, ChevronDown, Eye, Focus, Minus, Plus, RotateCcw, RotateCw } from 'lucide-react';
@@ -12,7 +13,9 @@ import { BattleScene } from '../scene/BattleScene';
 import type { CameraMode, SceneState } from '../scene/BattleScene';
 import { alive, at, available, key, targetLegal, threatCells } from '../game/battle';
 import { displayedRanges, actionRange } from '../game/ranges';
-import { HEROES, TERRAIN_LABEL, terrainAt } from '../game/data';
+import { TERRAIN_LABEL, terrainAt } from '../game/data';
+import { isAid } from '../game/career-arts';
+import { impactLabel } from '../game/playback';
 import { movementRoute } from '../game/playback';
 import type { Point, Unit } from '../game/types';
 
@@ -26,6 +29,8 @@ export function SpatialBoard(props: Props) {
   const [pan, setPan] = useState({ x: 0, z: 0 }), [focusCell, setFocusCell] = useState('0,0');
   const [hovered, setHovered] = useState<Point | null>(null);
   const nodes = fieldNodes(battle);
+  const tides = beaconTideRows(battle);
+  const marker = (n: typeof nodes[number]) => fieldMarker(battle,n);
   const unit = battle.units.find(u => u.id === selected);
   const lastLocate=useRef(props.locate);
   useEffect(()=>{
@@ -39,7 +44,7 @@ export function SpatialBoard(props: Props) {
     if (unit?.side === 'enemy' && alive(unit)) actionRange(battle, unit, 'attack', true).forEach(k => cells.add(k));
     return cells;
   }, [battle, unit, props.threat]);
-  const healing = !!(intent === 'skill' && unit?.hero && HEROES[unit.hero].signature.kind === 'heal');
+  const healing = !!(unit && intent !== 'move' && isAid(unit,intent));
   const route = useMemo(() => unit && hovered && intent === 'move' && ranges.move.has(key(hovered)) && !at(battle, hovered) ? movementRoute(battle, unit, unit, hovered) : [], [battle, unit, hovered, intent, ranges.move]);
   const sceneState: SceneState = { battle, cue, selected, target, ...ranges, danger, healing, route, grid: props.grid, mode, yaw, zoom: zoom * props.zoom, pan, paused: props.paused, reduced: props.reduced };
   const latest = useRef(sceneState); latest.current = sceneState;
@@ -135,18 +140,20 @@ export function SpatialBoard(props: Props) {
       <div className="world-cell-layer" aria-label="战场格子">{Array.from({ length: 140 }, (_, i) => {
         const p = { x: i % 14, y: Math.floor(i / 14) }, k = key(p), occupant = at(battle, p), t = terrainAt(battle.mission, p.x, p.y);
         return <button key={k} className="world-cell" tabIndex={focusCell === k && !cinematic ? 0 : -1} disabled={locked || !ready || cinematic} data-cell={k} data-occupant={occupant?.id ?? ''}
-          aria-label={`${String.fromCharCode(65 + p.x)}${p.y + 1} ${nodes.find(n=>n.x===p.x&&n.y===p.y)?.name ?? ''} ${occupant ? `${occupant.name} ${occupant.hp}/${occupant.maxHp}生命` : TERRAIN_LABEL[t]}${ranges.move.has(k) ? ' 可移动' : ranges.attack.has(k) ? healing ? ' 援护范围' : ' 攻击范围' : ''}${danger.has(k) ? ' 敌方威胁' : ''}`}
+          aria-label={`${String.fromCharCode(65 + p.x)}${p.y + 1} ${nodes.filter(n=>n.x===p.x&&n.y===p.y).map(marker).join('')}${tides.includes(p.y) && (p.x===6 || p.x===7) ? ' 本轮涨潮' : ''} ${occupant ? `${occupant.name} ${occupant.hp}/${occupant.maxHp}生命` : TERRAIN_LABEL[t]}${ranges.move.has(k) ? ' 可移动' : ranges.attack.has(k) ? healing ? ' 援护范围' : ' 攻击范围' : ''}${danger.has(k) ? ' 敌方威胁' : ''}`}
           onClick={e => { if (drag.current?.moved) { e.preventDefault(); return; } onCell(p); }} onFocus={() => { setFocusCell(k); onHover(p); }}
           onKeyDown={e => { const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!dir) return; e.preventDefault(); viewport.current?.querySelector<HTMLButtonElement>(`[data-cell="${Math.max(0, Math.min(13, p.x + dir[0]))},${Math.max(0, Math.min(9, p.y + dir[1]))}"]`)?.focus(); }} />;
       })}</div>
       {props.order && <OrderPins order={props.order} mission={battle.mission} spatial/>}
       <div className="world-unit-layer">{battle.units.filter(alive).map(u => <div className={`world-unit-anchor unit-token ${u.side} ${u.id === selected ? 'selected' : ''}`} data-unit={u.id} data-principal={principal(u)} key={u.id}>
         <button className="token-select" disabled={locked} tabIndex={-1} aria-label={`选择${u.name}`} onClick={() => onCell(u)} />
+        <EliteBadge battle={battle} unit={u}/>
         <span className="world-name">{u.name}{u.acted ? ' · 已行动' : ''}</span><span className="world-hp"><i style={{ width: `${u.hp / u.maxHp * 100}%` }} /></span>
         {intent !== 'move' && unit && targetLegal(battle, unit, u, props.mode) ? <span className="world-target">{healing ? '援护' : '目标'}</span> : null}
         <span className="world-status">{u.disarm ? '缴械 ' : ''}{u.root ? '定身 ' : ''}{u.burn ? '灼烧 ' : ''}{u.armorBreak ? '破甲 ' : ''}{u.shield ? `盾${u.shield}` : ''}</span>
       </div>)}</div>
-      {battle.field && <div className="world-marker-layer" aria-hidden="true">{nodes.map(n=><span key={n.id} data-world-marker={key(n)} className={'world-marker '+(battle.field!.opened.includes(n.id)?'complete':'device')}>{battle.field!.opened.includes(n.id)?'✓ ':''}{n.name}</span>)}</div>}
+      {tides.length>0 && <div className="world-marker-layer" aria-hidden="true">{tides.map(y=><span key={y} data-world-marker={'6.5,'+y} className="world-marker tide">涨潮</span>)}</div>}
+      {battle.field && <div className="world-marker-layer" aria-hidden="true">{nodes.map(n=><span key={n.id} data-world-marker={key(n)} className={'world-marker '+(battle.field!.opened.includes(n.id)?'complete':'device')}>{marker(n)}</span>)}</div>}
       {battle.mission === 'testimony' && !battle.reinforcements && <div className="world-marker-layer" aria-hidden="true"><span className="world-marker device" data-world-marker="12,3">东门 · 第3回合来援</span></div>}
       {battle.mission === 'bridge' ? <div className="world-marker-layer" aria-hidden="true">
         <span data-world-marker="10,2" className={`world-marker ${battle.device ? 'complete' : 'device'}`}>{battle.device ? '✓ 调配器已关闭' : '◇ 调配器 K3'}</span>
@@ -170,7 +177,7 @@ export function SpatialBoard(props: Props) {
         <strong className="duel-art-title">{cue.kind === 'camera-in' ? '交战开始' : cue.kind === 'camera-out' ? '交战结束' : cue.label}</strong>
         <div className="duel-controls"><button onClick={props.onPause}>暂停</button><button onClick={props.onFast}>{props.fast ? '速度 ×1.7' : '速度 ×1'}</button><button onClick={props.onSkip}>跳过演出</button></div>
         <div className={`duel-combatants ${duelUnits.length===1?'single':''}`}>{duelUnits.map((u, i) => u ? <DuelCard unit={u} key={`${u.id}:${i}`} right={i === 1} active={cue.actor === u.id && ['strike','heal'].includes(cue.kind)} /> : null)}</div>
-        {['strike', 'heal', 'damage'].includes(cue.kind) && cue.progress >= cue.impact ? <div key={cue.id} data-result-unit={cue.target??cue.actor} className={`duel-damage ${cue.kind === 'heal' ? 'heal' : ''} ${cue.critical ? 'critical' : ''}`} role="status">{cue.hit === false ? '闪避' : `${cue.critical ? '暴击 ' : ''}${cue.kind === 'heal' ? '+' : '−'}${cue.amount ?? 0}`}<small>{cue.hit && cue.effect === 'disarm' ? '缴械' : cue.hit && cue.effect === 'root' ? '定身' : cue.hit && cue.mode === 'skill' && cue.effect === 'fire' ? '灼烧' : cue.kind==='heal'&&cue.effect==='shield'?'护盾生效':cue.hit&&cue.mode==='skill'&&battle.units.some(u=>u.id===cue.actor && u.hero && HEROES[u.hero].signature.effect==='break')?'破甲':''}</small></div> : null}
+        {['strike', 'heal', 'damage'].includes(cue.kind) && cue.progress >= cue.impact ? <div key={cue.id} data-result-unit={cue.target??cue.actor} className={`duel-damage ${cue.kind === 'heal' ? 'heal' : ''} ${cue.critical ? 'critical' : ''}`} role="status">{cue.hit === false ? '闪避' : `${cue.critical ? '暴击 ' : ''}${cue.kind === 'heal' ? '+' : '−'}${cue.amount ?? 0}`}<small>{impactLabel(cue)}</small></div> : null}
       </div> : null}
     </div>
     {props.controlsVisible && unit && available(battle, unit) && !locked && ready && (props.commandsOpen || target) ? <ActionPopover battle={battle} unit={unit} target={battle.units.find(u => u.id === target && alive(u))} mode={props.mode} viewport={viewport} choose={props.onIntent} dismiss={props.onDismissCommands} clearTarget={props.onClearTarget} act={props.onAction} /> : null}
