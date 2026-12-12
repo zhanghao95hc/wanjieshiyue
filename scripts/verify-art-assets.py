@@ -20,8 +20,15 @@ def guard(image, name, margin=3):
             failures.append(f'{name}: nontransparent sampling guard')
             break
 
+# Solo portraits and menu thumbnails can be full bleed. Keep the original
+# 25 padded cutouts checked independently of the later recruit collection.
+recruits = {p.stem for p in (ASSETS / 'characters/faces').glob('*.webp')}
 for path in (ASSETS / 'characters').rglob('*.webp'):
-    guard(Image.open(path), str(path.relative_to(ASSETS)))
+    im = Image.open(path)
+    if path.stem not in recruits:
+        guard(im, str(path.relative_to(ASSETS)))
+    elif not im.convert('RGBA').getchannel('A').getbbox():
+        failures.append(f'{path}: empty texture')
     static_count += 1
 atlases = [(ASSETS / 'animations' / f'{name}.webp', info) for name, info in metadata.items()]
 atlases.extend((ASSETS / 'expedition' / f'{name}.webp', {'cols':4,'rows':2,'size':[1536,768]})
@@ -42,8 +49,8 @@ for path, info in atlases:
         frame_count += 1
     if len(hashes) != cols * rows:
         failures.append(f'{name}: duplicate frames')
-if static_count != 25 or frame_count != 324:
+if len(recruits) != 42 or static_count != 151 or frame_count != 324:
     failures.append(f'Unexpected asset counts: {static_count} static, {frame_count} frames')
 if failures:
     raise SystemExit('\n'.join(failures))
-print(f'PASS: {static_count} isolated character textures and {frame_count} distinct, nonempty animation frames; all sampling guards transparent.')
+print(f'PASS: {static_count} isolated character textures and {frame_count} distinct, nonempty animation frames; all atlas sampling guards transparent.')

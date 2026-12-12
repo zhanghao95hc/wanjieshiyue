@@ -13,6 +13,9 @@ node_modules/
 /coverage/
 /test-results/
 /playwright-report/
+/output/cel-check/
+/output/qa-actors-v10-v11/
+/output/playwright/flat-motion/
 /blob-report/
 .playwright-cli/
 __pycache__/

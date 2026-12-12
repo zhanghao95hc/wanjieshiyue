@@ -35,9 +35,9 @@ server.listen(0, '127.0.0.1');
 server.unref();
 const { chromium } = require(process.env.PLAYWRIGHT_PATH || 'playwright'),
   assert = require('node:assert/strict');
-const folder = process.argv[3] || 'docs/qa/0.12.0';
+const folder = process.argv[3] || 'docs/qa/0.12.1';
 fs.mkdirSync(folder, { recursive: true });
-const screens = path.join(folder, '12-release-');
+const screens = path.join(folder, '121-release-');
 (async () => {
   const browser = await chromium.launch({
     channel: process.env.BROWSER_CHANNEL || 'msedge',

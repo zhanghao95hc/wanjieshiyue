@@ -1,0 +1,9 @@
+{
+  "source": "public/assets/animations/source/bandit.png",
+  "replacement": "bandit-turn.png",
+  "frames": [
+    15,
+    16
+  ],
+  "prompt": "Production game animation cel cleanup on a fully transparent background. Use the uploaded red-hooded rogue sprite sheet as the precise model. Return ONLY TWO isolated complete sprites side by side, two columns and ONE ROW on a landscape 2:1 transparent canvas. Repaint specifically the fourth and fifth figures from ROW THREE, removing overlaps from adjoining poses. They are two successive poses of the same stocky illustrated tactical RPG rogue in a low stance, in tattered brick-red hooded cloak with dark shading, dark brown leather jerkin and belts, brown trousers, brown calf boots. Same proportions and clothing as the reference, grizzled shadowed face, head about one quarter of height, fine ink outlines and soft warm natural hand-painted shading, clean opaque edges. Left cel: deep forward leaning lunge in profile, facing right, low and wide with cloak flaring LEFT, curved silver saber held low POINTING RIGHT in front of him, whole saber visible, the rear boot fully visible and clean, no silver stripe over it. Right cel: twisting turn follow-through seen FROM THE BACK as the original fifth figure in third row, red cloak flares dramatically to the RIGHT with black lining, both legs spread firmly planted, big hood back, saber hidden behind his body, no other weapons showing, both brown boots fully visible, no slash through ankle. Feet on the SAME baseline, both top of hoods within middle upper margin. Maintain a large strip of empty transparent pixels between them so that left tip NEVER touches other figure's boots. Full complete silhouettes, pad all edges and allow a 12% gap. No border, other figures, letters, ground, shadow, strikes, light, scenery or other backdrop. Alpha transparency required."
+}

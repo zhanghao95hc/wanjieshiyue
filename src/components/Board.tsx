@@ -7,26 +7,79 @@ import { ArrowRight, Cross, Radio, ShieldAlert } from 'lucide-react';
 import { COLS, ROWS, TERRAIN_LABEL, terrainAt } from '../game/data';
 import { isAid } from '../game/career-arts';
 import { alive, at, available, key, targetLegal, threatCells, pulseTurn, reinforcementTurn } from '../game/battle';
-import type { Battle, BattleAction, BattleIntent, Mode, Point, Unit } from '../game/types';
+import type { Battle, BattleAction, BattleIntent, MissionId, Mode, Point, Unit } from '../game/types';
 import { AnimatedUnitArt, CombatEffects } from './CombatAnimation';
 import { movingPoint } from '../game/playback';
+import { cinematicEase, reaction, strikeTravel, usesProjectile } from '../game/motion';
 import type { PlaybackCue } from '../game/playback';
 import { BATTLEFIELDS, cellStyle, gridStyle, tokenStyle } from '../game/battlefield';
 import { actionRange, displayedRanges } from '../game/ranges';
 import { ActionPopover } from './ActionPopover';
 import { BoardBackdrop } from './BoardBackdrop';
 
+// Cell centres are foot positions. The tallest atlas pose rises 147 map pixels,
+// well beyond the first row's 53 px half-cell. Reserve space outside the grid,
+// leaving the painting, cell buttons, overlays and actors on one shared plane.
+export function flatBoardLayout(mission: MissionId, zoom: number) {
+  const map = BATTLEFIELDS[mission], half = map.cellSize / 2;
+  const headroom = map.tokenSize * 1.72, reach = map.tokenSize * 1.45;
+  const left = Math.max(0, reach - map.columns[0] - half);
+  const right = Math.max(0, reach - (map.width - map.columns.at(-1)!) - half);
+  const top = Math.max(0, headroom - map.rows[0] - half);
+  const width = map.width + left + right, height = map.height + top;
+  return {
+    stage: {
+      aspectRatio: `${width} / ${height}`, '--zoom': zoom,
+      '--stage-ratio': width / height, '--stage-columns': width / map.cellSize,
+    } as React.CSSProperties,
+    board: {
+      left: `${left / width * 100}%`, top: `${top / height * 100}%`,
+      width: `${map.width / width * 100}%`, height: `${map.height / height * 100}%`,
+      '--board-cols': COLS, '--board-rows': ROWS,
+    } as React.CSSProperties,
+  };
+}
+
+function motionFacing(unit: Unit, cue: PlaybackCue | null, other?: Unit) {
+  const standby = unit.side === 'enemy' ? -1 : 1;
+  if (cue?.actor === unit.id && cue.kind === 'move' && cue.path?.length) {
+    // Follow the current segment, retaining the last horizontal direction on turns.
+    const edge = Math.min(cue.path.length - 2, Math.floor(cue.progress / .9 * (cue.path.length - 1)));
+    for (let i = edge; i >= 0; i--) {
+      const dx = cue.path[i + 1].x - cue.path[i].x;
+      if (dx) return Math.sign(dx);
+    }
+  }
+  return other && other.x !== unit.x ? Math.sign(other.x - unit.x) : standby;
+}
+
+function artMotion(unit: Unit, cue: PlaybackCue | null, other?: Unit): React.CSSProperties {
+  if (!cue) return {};
+  if (cue.target === unit.id) {
+    if (cue.kind === 'down') return { opacity: 1 - cinematicEase((cue.progress - .65) / .35) };
+    if (cue.kind === 'spawn') return { opacity: cinematicEase((cue.progress - cue.impact) / .4) };
+  }
+  if (!other || other === unit) return {};
+  const offset = cue.target === unit.id && (cue.kind === 'strike' || cue.kind === 'damage')
+    ? -reaction(cue).offset * 8
+    : cue.actor === unit.id && cue.kind === 'strike' && !usesProjectile(unit, cue.mode)
+      ? strikeTravel(cue) * 4 : 0;
+  if (!offset) return {};
+  const dx = other.x - unit.x, dy = other.y - unit.y;
+  const scale = offset / Math.max(1, Math.hypot(dx, dy));
+  return { '--flat-motion': `${scale * dx}% ${scale * dy}%` } as React.CSSProperties;
+}
+
 const Token = memo(function Token({ unit, selected, target, battle, onSelect, candidate, cue }: { unit: Unit; selected: boolean; target: boolean; battle: Battle; onSelect: (point: Point) => void; candidate: '' | 'attack-candidate' | 'heal-candidate'; cue: PlaybackCue | null }) {
   const moving = cue?.actor === unit.id && cue.kind === 'move';
   const position = moving ? movingPoint(cue) ?? unit : unit;
   const other = battle.units.find(u => u.id === (cue?.actor === unit.id ? cue?.target : cue?.target === unit.id ? cue.actor : ''));
-  const direction = moving && cue.path ? cue.path.at(-1)!.x - cue.path[0].x : other ? other.x - unit.x : unit.side === 'enemy' ? -1 : 1;
-  const facing = direction < 0 ? -1 : 1;
+  const facing = motionFacing(unit, cue, other);
   const struck = cue?.target === unit.id && ['strike', 'damage'].includes(cue.kind) && cue.progress >= cue.impact;
   const down = cue?.target === unit.id && cue.kind === 'down';
   const active = cue?.actor === unit.id || cue?.target === unit.id;
   return <div className={`unit-token ${unit.side} ${unit.acted ? 'spent' : ''} ${selected ? 'selected' : ''} ${target ? 'targeted' : ''} ${candidate} ${active ? 'performing' : ''} ${struck ? cue?.hit === false ? 'dodging' : 'struck' : ''} ${down ? 'retreating' : ''}`}
-    style={{ ...tokenStyle(battle.mission, position), zIndex: active ? 60 : 20 + Math.round(position.y), opacity: down && cue.progress > .65 ? (1 - cue.progress) / .35 : undefined }} data-unit={unit.id} data-principal={principal(unit)}>
+    style={{ ...tokenStyle(battle.mission, position), zIndex: active ? 60 : 20 + Math.round(position.y), ...artMotion(unit, cue, other) }} data-unit={unit.id} data-principal={principal(unit)}>
     <span className="unit-ring" /><AnimatedUnitArt unit={unit} cue={cue} facing={facing} />
     <button className="token-select" tabIndex={-1} style={{ left: `${(1 - BATTLEFIELDS[battle.mission].cellSize / BATTLEFIELDS[battle.mission].tokenSize) * 50}%`, top: `${(.78 - BATTLEFIELDS[battle.mission].cellSize / BATTLEFIELDS[battle.mission].tokenSize / 2) * 100}%`, width: `${BATTLEFIELDS[battle.mission].cellSize / BATTLEFIELDS[battle.mission].tokenSize * 100}%`, height: `${BATTLEFIELDS[battle.mission].cellSize / BATTLEFIELDS[battle.mission].tokenSize * 100}%`, right: 'auto', bottom: 'auto' }} aria-label={`选择${unit.name}`} onClick={() => onSelect({ x: unit.x, y: unit.y })} disabled={!!cue} />
     <span className="unit-name">{unit.name}</span>
@@ -45,9 +98,10 @@ export function Board({ battle, order, locate, selected, target, mode, intent, c
     const token = root?.querySelector<HTMLElement>(`[data-unit="${id}"]`);
     if (!root || !token) return;
     const a = token.getBoundingClientRect(), r = root.getBoundingClientRect();
-    if (a.left < r.left + 18 || a.right > r.right - 18 || a.top < r.top + 50 || a.bottom > r.bottom - 30)
+    const margin = cue?.target === id ? 110 : Math.max(28, a.width);
+    if (a.left < r.left + margin || a.right > r.right - margin || a.top < r.top + margin + 12 || a.bottom > r.bottom - 30)
       root.scrollBy({ left: a.left + a.width / 2 - r.left - r.width / 2, top: a.top + a.height / 2 - r.top - r.height / 2 });
-  }, [locate,selected, cue?.id, cue?.kind === 'move' ? Math.floor(cue.progress * 10) : 0]);
+  }, [locate,selected,zoom, cue?.id, cue?.kind === 'move' ? Math.floor(cue.progress * 10) : 0]);
   const nodes = fieldNodes(battle);
   const tides = beaconTideRows(battle);
   const marker = (n: typeof nodes[number]) => fieldMarker(battle,n);
@@ -77,8 +131,10 @@ export function Board({ battle, order, locate, selected, target, mode, intent, c
       <span className="cell-coordinate">{String.fromCharCode(65 + x)}{y + 1}</span>
     </button>);
   }
-  return <div ref={viewport} className={`map-scroll${zoom > 1 ? ' zoomed' : ''}`}>
-    <div className="battle-board" data-mission={battle.mission} data-playing={!!cue} data-action-kind={cue?.kind} style={{ '--zoom': zoom, '--board-cols': COLS, '--board-rows': ROWS, '--board-aspect': BATTLEFIELDS[battle.mission].width / BATTLEFIELDS[battle.mission].height, aspectRatio: `${BATTLEFIELDS[battle.mission].width} / ${BATTLEFIELDS[battle.mission].height}` } as React.CSSProperties}>
+  const layout = flatBoardLayout(battle.mission, zoom);
+  return <div ref={viewport} className={`map-scroll flat-viewport${zoom > 1 ? ' zoomed' : ''}`}>
+    <div className="flat-stage" style={layout.stage}>
+    <div className="battle-board" data-mission={battle.mission} data-playing={!!cue} data-action-kind={cue?.kind} style={layout.board}>
       <BoardBackdrop mission={battle.mission} />
       {order && <OrderPins order={order} mission={battle.mission}/> }
       <div className="map-grid board-grid" style={gridStyle(battle.mission)}>{cells}</div>
@@ -92,6 +148,7 @@ export function Board({ battle, order, locate, selected, target, mode, intent, c
       </div> : null}
       {battle.units.filter(u => alive(u) || (cue?.target === u.id && ['strike', 'damage', 'down'].includes(cue.kind))).map(u => <Token key={`${battle.mission}:${u.id}`} unit={u} selected={u.id === selected} target={u.id === target} battle={battle} cue={cue} onSelect={onCell} candidate={intent !== 'move' && unit && available(battle, unit) && targetLegal(battle, unit, u, mode) ? healing ? 'heal-candidate' : 'attack-candidate' : ''} />)}
       <CombatEffects battle={battle} cue={cue} />
+    </div>
     </div>
     {controlsVisible && unit && available(battle, unit) && !locked && (commandsOpen || target) ? <ActionPopover battle={battle} unit={unit} target={battle.units.find(u => u.id === target && alive(u))} mode={mode} viewport={viewport} choose={onIntent} dismiss={onDismissCommands} clearTarget={onClearTarget} act={onAction} /> : null}
   </div>;

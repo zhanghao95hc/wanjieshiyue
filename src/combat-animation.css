@@ -1,12 +1,69 @@
 /* Production imagegen frame atlases. Motion interpolates positions only; all
    character poses and VFX artwork come from the shipped raster assets. */
 .unit-token{transition:none}
+.map-scroll.flat-viewport {
+  display: flex;
+  container-type: size;
+  justify-content: flex-start;
+  align-items: flex-start;
+}
+.flat-stage {
+  /* Auto margins centre a fitting board without making overflow unreachable. */
+  position: relative;
+  flex: none;
+  margin: auto;
+  width: calc(max(34px * var(--stage-columns), min(100cqw, 100cqh * var(--stage-ratio))) * var(--zoom));
+  overflow: clip;
+}
+.flat-stage > .battle-board {
+  position: absolute;
+  min-width: 0;
+  border: none;
+  margin: 0;
+}
+.flat-stage .unit-token.selected .unit-art {
+  /* Keyframed transforms used to replace the sprite's horizontal reflection. */
+  animation: none;
+}
+.flat-stage .unit-status {
+  /* Keep status tags beside the figure, opposite its elite marker. */
+  right: auto;
+  left: 82%;
+  top: -8%;
+  flex-direction: column;
+  align-items: flex-start;
+  white-space: nowrap;
+  line-height: 1.15;
+}
+.flat-stage .unit-status:has(b:nth-child(3)) { top: -44%; }
+.flat-stage .unit-status b { padding: 1px; }
+.flat-stage .action-result .shield-result {
+  font: 700 14px/1.35 var(--serif);
+  letter-spacing: .04em;
+  color: #c9ffe2;
+  background: #163f42ed;
+  border-color: #98d9ba;
+}
+.flat-stage .battle-board[data-playing=false] .unit-token.selected .unit-art {
+  animation: flat-idle 2.8s ease-in-out infinite;
+}
+@keyframes flat-idle {
+  0%,100% { translate: 0 0; }
+  50% { translate: 0 -2px; }
+}
+@media (max-width: 700px) {
+  .flat-stage {
+    width: calc(40px * var(--stage-columns) * var(--zoom));
+  }
+}
 .animated-unit-art{position:absolute;display:block;background-repeat:no-repeat;pointer-events:none;transform-origin:50% 84%;overflow:visible}
 .unit-token.performing{filter:drop-shadow(0 3px 2px #15212888);z-index:60}
 .unit-token.performing .unit-ring{box-shadow:0 0 0 2px #fff3bc88,0 0 14px #ffe6a377}
 .unit-token.struck .animated-unit-art{filter:brightness(1.3) drop-shadow(0 0 3px #fff0b7)}
-.unit-token.dodging{margin-left:9px;filter:brightness(1.1)}
-.unit-token.retreating .unit-ring,.unit-token.retreating .unit-name,.unit-token.retreating .mini-hp{opacity:0}
+.flat-stage .unit-token.performing .unit-art{translate:var(--flat-motion,none)}
+.reduced-motion .flat-stage .unit-token.performing .unit-art{translate:none}
+.unit-token.dodging{filter:brightness(1.1)}
+.unit-token.retreating .unit-ring,.unit-token.retreating .unit-name,.unit-token.retreating .mini-hp,.unit-token.retreating .unit-status{opacity:0}
 .battle-board[data-playing=true] .map-cell{opacity:.35;pointer-events:none;transition:opacity .15s}
 .battle-board[data-playing=true] .token-select{pointer-events:none}
 .battle-effect{position:absolute;z-index:75;pointer-events:none;background-repeat:no-repeat;transform-origin:center;filter:drop-shadow(0 0 5px #f9e7c730)}
