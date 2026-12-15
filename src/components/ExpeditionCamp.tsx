@@ -9,6 +9,7 @@ import { chapterRoster, CORPS, HEAT, fieldStories, drillEffects } from '../game/
 import { displayName } from '../game/finale';
 import { trainingBenefit } from '../game/preparation';
 import type { Battalion, Campaign, CampaignAction, HeatPriority, HeroId } from '../game/types';
+import { FieldBrief } from './FieldGuide';
 import { Portrait } from './Portrait';
 import { CareerSelect } from './CareerSelect';
 import { GrowthPreview } from './GrowthPreview';
@@ -189,16 +190,7 @@ export function ExpeditionCamp({
                 <h3>
                   潮汐表 <small>每轮敌方行动后</small>
                 </h3>
-                <p>
-                  奇数轮南北桥涨潮，偶数轮中桥涨潮。潮伤 5
-                  点，先扣护盾。医护只救治存活者。点灯后同侧桥永久安全。
-                </p>
-                <p>
-                  <b>北灯先亮</b>　全队护盾补至至少 6 点
-                </p>
-                <p>
-                  <b>南灯先亮</b>　全队恢复 8 点生命
-                </p>
+                <p>奇数轮南北桥涨潮，偶数轮中桥涨潮。点灯后同侧桥永久安全。涨潮时我方承受 {ex.priority === 'pump' ? 2 : 5} 点伤害，先扣护盾。</p>
               </div>
             )}
             {ex.mission === 'kiln' && (
@@ -218,6 +210,7 @@ export function ExpeditionCamp({
                 </div>
               </>
             )}
+            <FieldBrief expedition={ex} staged={state.difficulty === 'standard'} />
           </section>
         )}
         <footer>

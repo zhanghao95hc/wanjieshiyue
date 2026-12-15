@@ -47,10 +47,13 @@ describe('平面交战姿态与受击反馈', () => {
     expect([...attack, ...fall]).toEqual([18, 19, 21, 21, 22, 23]);
   });
 
-  it('六帧动作在接触时进入第 4 帧，弓兵待命和山贼收势均不会误摆姿势', () => {
+  it('赵云旋枪后以平刺命中再收势，弓兵待命和山贼收势均不会误摆姿势', () => {
     const cue = encounter(), actor = cue.before.units.find(u => u.id === cue.actor)!;
     expect(frame(cue, actor)).toBe(9);
-    expect(frame({ ...cue, mode: 'skill' }, actor)).toBe(15);
+    const skill = { ...cue, mode: 'skill' as const };
+    expect(frame({ ...skill, progress: cue.impact * .8 }, actor)).toBe(15);
+    expect(frame(skill, actor)).toBe(9);
+    expect(frame({ ...skill, progress: .72 }, actor)).toBe(16);
     const bandit = { ...actor, portrait: 'bandit' as const };
     expect(frame({ ...cue, mode: 'skill', progress: .72 }, bandit)).toBe(17);
     const archer = { ...actor, portrait: 'archer' as const };

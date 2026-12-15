@@ -1,4 +1,5 @@
 import { BATTLEFIELDS } from './battlefield';
+import { combatStyle } from './combat-style';
 import { actorAdvance, cinematicEase, effectFrame, reaction, releaseTime, saturate, usesProjectile } from './motion';
 import type { PlaybackCue } from './playback';
 import type { Battle, Point } from './types';
@@ -13,6 +14,7 @@ export function hasActionEffect(cue: PlaybackCue | null): cue is PlaybackCue {
 // A path is sampled backwards as well as forwards to draw its tapered wake.
 export function actionLayout(cue: PlaybackCue, from: InkAnchor, to: InkAnchor, reduced: boolean) {
   const actor = cue.before.units.find(u => u.id === cue.actor);
+  const style = reduced ? undefined : combatStyle(cue);
   const ground = cue.effect === 'root';
   const strike = cue.kind === 'strike';
   const support = cue.kind === 'heal';
@@ -22,9 +24,10 @@ export function actionLayout(cue: PlaybackCue, from: InkAnchor, to: InkAnchor, r
   const age = saturate((phase - hit) / Math.max(.01, 1 - hit));
   const charge = saturate(phase / Math.max(.01, release));
   const h = to.height;
-  const centre = { x: to.x, y: to.y - h * (ground ? .09 : .42) };
+  const centre = { x: to.x, y: to.y - h * (ground ? .09 : style?.motif === 'pierce' ? .55 : .42) };
   // The painted release hand sits higher than the centre of the impact.
-  const wrist = from.y - from.height * (actor?.hero === 'nezha' && projectile ? .77 : projectile ? .65 : .55);
+  const wrist = from.y - from.height * (style && actor?.hero === 'nezha' ? .61 :
+    style && actor?.hero === 'liang' ? .63 : style && actor?.hero === 'zhao' ? .55 : projectile ? .65 : .55);
   const dx = centre.x - from.x, dy = centre.y - wrist;
   const distance = Math.max(1, Math.hypot(dx, dy));
   const lead = Math.min(from.height * .32, distance * .4);
@@ -52,10 +55,14 @@ export function actionLayout(cue: PlaybackCue, from: InkAnchor, to: InkAnchor, r
     : 1 + .15 * Math.sin(Math.PI * saturate(age / .48));
   const opacity = reduced ? .8 : inFlight ? cinematicEase(flight * 4)
     : 1 - cinematicEase((age - .4) / .55);
-  const sprite = { visible, point, size: h * size * bloom, frame, side, angle, opacity: support ? opacity * .82 : opacity };
+  // Bespoke strokes take over the flight. Keep the illustrated contact cel
+  // as a small core, so the stock slash does not obscure the motif.
+  const sprite = { visible: visible && (!style || !inFlight), point,
+    size: h * size * bloom * (style ? .63 : 1), frame, side, angle,
+    opacity: opacity * (style ? .52 : support ? .82 : 1) };
   const thrust = !projectile && !ground && strike && !actor?.magic &&
     (cue.mode === 'attack' || !cue.mode) && /枪|矛|刺/.test(actor?.weapon ?? '');
-  return { cue, from, to, centre, hand, path, flight, age, charge, release, side, ground,
+  return { cue, style, from, to, centre, hand, path, flight, age, charge, release, side, ground,
     projectile, thrust, strike, support, sprite, reduced };
 }
 

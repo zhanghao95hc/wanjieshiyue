@@ -1,10 +1,5 @@
 import * as T from 'three';
-import type { MissionId } from '../game/types';
-
-export function horizonUrl(mission: MissionId) {
-  const district = mission === 'foundry' ? 'salt' : mission === 'kiln' ? 'frost' : mission === 'beacon' ? 'beacon' : 'vale';
-  return '/assets/spatial/horizon-' + district + '.webp';
-}
+export { horizonUrl } from '../game/duel-stage';
 
 // The painted skyline is behind the actors. Its base stays on the ground as
 // the camera dollies in. Fade the lower edge into the real battlefield.

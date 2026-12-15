@@ -7,6 +7,7 @@ export type EffectName = 'slash' | 'arrow' | 'arcane' | 'disarm' | 'root' | 'fir
 export interface PlaybackStep {
   id: string; kind: ActionVisual['kind'] | 'down' | 'spawn' | 'camera-in' | 'camera-out'; actor?: string; target?: string;
   duel?: { left: string; right: string };
+  secondary?: boolean;
   mode?: Mode; label: string; detail: string; amount?: number;
   critical?: boolean; hit?: boolean; effect?: EffectName; path?: Point[];
   point?: Point; duration: number; impact: number; before: Battle; after: Battle;
@@ -72,6 +73,10 @@ export function buildPlayback(before: Battle, next: Battle, action: BattleAction
     const v = entry.visual!, actor = work.units.find(u => u.id === v.actor), target = work.units.find(u => u.id === v.target);
     if (!actor && !target) continue;
     const after = structuredClone(work), a = after.units.find(u => u.id === v.actor), t = after.units.find(u => u.id === v.target);
+    // Brace, siphon and the extra pulse recipients resolve independently,
+    // but the initiating skill has already been performed.
+    const secondary = v.kind === 'heal' && !!v.mode && steps.some(s =>
+      s.actor === v.actor && s.mode === v.mode && (s.kind === 'strike' || s.kind === 'heal'));
     let label = actor?.name ?? target!.name, duration = 1050, effect: EffectName | undefined, path: Point[] | undefined;
     if (v.kind === 'move' && actor && a && v.from && v.to) {
       path = movementRoute(work, actor, v.from, v.to); a.x = v.to.x; a.y = v.to.y;
@@ -85,6 +90,11 @@ export function buildPlayback(before: Battle, next: Battle, action: BattleAction
     } else if (v.kind === 'heal' && target && next.mission === 'beacon' && (action.type === 'OPERATE' || action.type === 'ENEMY_STEP')) {
       label += action.type === 'OPERATE' ? (v.effect === 'shield' ? ' · 北灯护佑' : ' · 南灯救护') : ' · 病舍接应';
       duration = 360; effect = effectFor(target, v);
+    } else if (secondary && actor) {
+      const skill = abilityFor(actor, v.mode ?? 'skill');
+      const result = v.effect === 'shield' ? '架盾' : skill?.tactic === 'siphon' ? '回收生命' : '受援';
+      label = (target?.name ?? actor.name) + ' · ' + (skill?.name ?? '援护') + ' · ' + result;
+      duration = 620; effect = effectFor(actor, v);
     } else if (v.kind === 'heal' && actor) {
       label += ' · ' + (v.interaction === 'potion' ? '使用药剂' : abilityFor(actor,v.mode ?? 'skill')?.name ?? '援护');
       duration = 1550; effect = effectFor(actor, v);
@@ -105,7 +115,7 @@ export function buildPlayback(before: Battle, next: Battle, action: BattleAction
       if (v.interaction === 'device') after.device = true;
       if (v.interaction === 'cache') after.cache = true;
     } else if (v.kind === 'wait') { label += ' · 待命'; duration = 440; }
-    if (a && v.mode === 'art' && (v.kind === 'strike' || v.kind === 'heal')) {
+    if (a && !secondary && v.mode === 'art' && (v.kind === 'strike' || v.kind === 'heal')) {
       const spent = next.units.find(u => u.id === a.id);
       if (spent) { a.artUses = spent.artUses; a.durability = spent.durability; }
     }
@@ -117,8 +127,8 @@ export function buildPlayback(before: Battle, next: Battle, action: BattleAction
       if (v.effect === 'burn') t.burn = 1;
       if (v.effect === 'break') t.armorBreak = 1;
     }
-    steps.push({ id: `${next.mission}:${entry.id}`, kind: v.kind, actor: v.actor, target: v.target, mode: v.mode, label, detail: entry.text,
-      amount: entry.amount, critical: v.critical, hit: v.hit, effect, path, point: v.to, duration, impact: .56, before: work, after });
+    steps.push({ id: `${next.mission}:${entry.id}`, kind: v.kind, actor: v.actor, target: v.target, mode: v.mode, secondary, label, detail: entry.text,
+      amount: entry.amount, critical: v.critical, hit: v.hit, effect, path, point: v.to, duration, impact: secondary ? .32 : .56, before: work, after });
     work = after;
     if (t && t.hp <= 0 && target && target.hp > 0) {
       steps.push({ id: `${entry.id}:down`, kind: 'down', target: t.id, label: `${t.name} · ${t.side === 'ally' ? '撤退' : '倒下'}`, detail: '本次交战结束', duration: 820, impact: 1, before: work, after: work });

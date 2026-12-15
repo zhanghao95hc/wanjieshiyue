@@ -1,55 +1,12 @@
 import { cinematicEase, saturate } from '../game/motion';
+import { paintTechnique } from './skill-ink';
 import type { InkAnchor, InkLayout } from '../game/action-effects';
-import type { Point } from '../game/types';
-
-type Pen = CanvasRenderingContext2D;
-type Path = (t: number) => Point;
+import { type Pen, glint, glow, ivory, mix, ribbon, tau } from './ink-brush';
 const palette = {
   slash: '#ffd181', arrow: '#ffb95e', fire: '#ff7038', disarm: '#ff5574',
   arcane: '#78bbff', root: '#c997ff', shield: '#94d6ff', heal: '#72ffbd',
   potion: '#c1ff8f', loot: '#ffca58', portal: '#97b8ff', device: '#97ffdb',
 };
-const ivory = '#fff8d8', tau = Math.PI * 2;
-const mix = (a: number, b: number, t: number) => a + (b - a) * t;
-
-function glow(ctx: Pen, at: Point, r: number, color: string) {
-  const wash = ctx.createRadialGradient(at.x, at.y, 0, at.x, at.y, r);
-  wash.addColorStop(0, ivory);
-  wash.addColorStop(.24, color + 'af');
-  wash.addColorStop(1, color + '00');
-  ctx.fillStyle = wash;
-  ctx.fillRect(at.x - r, at.y - r, 2 * r, 2 * r);
-}
-
-// Draw the varying width on the path normal so a mirrored or vertical shot
-// retains the same sharp ends as a horizontal one.
-function ribbon(ctx: Pen, path: Path, start: number, end: number, width: number, color: string) {
-  if (start >= end) return;
-  ctx.beginPath();
-  for (const side of [1, -1]) {
-    for (let i = 0; i <= 20; i++) {
-      const t = side > 0 ? i / 20 : 1 - i / 20;
-      const u = mix(start, end, t);
-      const p = path(u), q = path(u + .001);
-      const nx = p.y - q.y, ny = q.x - p.x;
-      const w = side * width * Math.sin(t * Math.PI) * (.45 + t) / Math.max(.0001, Math.hypot(nx, ny));
-      ctx.lineTo(p.x + nx * w, p.y + ny * w);
-    }
-  }
-  ctx.closePath();
-  ctx.fillStyle = color;
-  ctx.fill();
-}
-
-function glint(ctx: Pen, x: number, y: number, r: number, color: string) {
-  ctx.beginPath();
-  for (let i = 0; i < 8; i++) {
-    const a = i * tau / 8, w = i % 2 ? .21 : 1;
-    ctx.lineTo(x + Math.cos(a) * r * w * .69, y + Math.sin(a) * r * w);
-  }
-  ctx.fillStyle = color;
-  ctx.fill();
-}
 
 function seal(ctx: Pen, anchor: InkAnchor, t: number, color: string) {
   const r = anchor.height * (.19 + .24 * cinematicEase(t * 2.3));
@@ -165,14 +122,18 @@ function risingLights(ctx: Pen, fx: InkLayout, color: string) {
 export function paintAction(ctx: Pen, fx: InkLayout) {
   if (fx.reduced || !fx.cue.effect || !(fx.strike || fx.support || fx.cue.kind === 'damage')) return;
   const { cue, projectile, flight, age, centre, to, ground } = fx, h = to.height;
-  const color = cue.critical ? '#ffad46' : palette[fx.cue.effect];
+  const color = fx.style?.ink ?? (cue.critical ? '#ffad46' : palette[fx.cue.effect]);
   ctx.save();
-  if ((fx.strike || fx.support) && cue.effect !== 'potion') {
+  if ((fx.strike || fx.support) && cue.effect !== 'potion' && !cue.secondary) {
     ctx.save();
     chargeLight(ctx, fx, color);
     ctx.restore();
   }
-  if (fx.support || ground && cue.hit !== false) {
+  if (fx.style) {
+    ctx.save();
+    paintTechnique(ctx, fx, fx.style);
+    ctx.restore();
+  } else if (fx.support || ground && cue.hit !== false) {
     risingLights(ctx, fx, color);
   } else if (fx.strike && projectile) {
     ctx.globalAlpha = 1 - cinematicEase(age / .26);

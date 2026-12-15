@@ -16,4 +16,5 @@ import './battle-heraldry.css';
 import './dialogue.css';
 import './folio.css';
 import './cover.css';
+import './field-guide.css';
 createRoot(document.getElementById('root')!).render(<StrictMode><GameRecovery><App /></GameRecovery></StrictMode>);

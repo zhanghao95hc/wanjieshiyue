@@ -1,0 +1,226 @@
+/* Keep the painted margin stationary while the player pans the board. */
+.battle-layout .flat-viewport {
+  position:relative;
+  background:#17182d url('/assets/folio/chart.webp') center / cover no-repeat;
+  container-name:field;
+}
+.battle-layout .flat-stage {filter:drop-shadow(0 10px 15px #05061199)}
+.flat-stage > .battle-board::after {
+  content:""; position:absolute; pointer-events:none; inset:0; z-index:2;
+  box-shadow:inset 0 0 0 1px #f5dca1, inset 0 0 0 4px #1c172899, inset 0 0 24px #1f132c47;
+}
+.spatial-viewport.map-scroll:not(.cinematic) {container:field / size}
+
+/* Both map projections and the list use the same row-major atlas. */
+.painted-piece {
+  display:block; aspect-ratio:1; background:url('/assets/folio/field-pieces.webp') no-repeat;
+  background-size:300% 300%; pointer-events:none;
+}
+.field-piece,.field-pin {display:block;position:absolute;pointer-events:none}
+.field-piece[hidden],.field-pin[hidden] {display:none}
+.world-marker-layer :is(.field-piece,.field-pin) {
+  width:var(--cell-span); height:var(--cell-span); transform:translate(-50%,-50%);
+}
+.field-piece::before {
+  content:"";position:absolute;inset:36% 2% 16%;border-radius:50%;
+  background:radial-gradient(ellipse,#292139b8,#3b36554d 50%,transparent 72%);
+}
+.field-piece .painted-piece {
+  position:absolute; width:103%; left:-1.5%; bottom:19%;
+  filter:drop-shadow(0 2px 1px #1713249c);
+}
+.field-piece > span {
+  position:absolute;bottom:-3px;left:50%;transform:translateX(-50%);
+  padding:1px 3px;font:600 10px/1.3 var(--serif);
+  white-space:nowrap;color:#ffefd0;border:1px solid #d7b578;
+  background:#1b3445ed;box-shadow:0 1px 3px #1c163a77;
+}
+.field-piece[data-done=false] :is([data-piece=north],[data-piece=south],[data-piece=signal]) {
+  filter:drop-shadow(0 2px 1px #1713249c) saturate(.77) brightness(.83);
+}
+.field-piece[data-done=true] .painted-piece {filter:drop-shadow(0 0 5px #fff5ad) brightness(1.14)}
+.field-piece[data-done=true] [data-piece=device] {filter:grayscale(.9) brightness(.78)}
+.field-piece[data-done=true] > span {background:#205444}
+.field-piece[data-urgent=true] > span {background:#802636}
+.field-piece[data-expired=true] {filter:grayscale(.85)}
+.field-piece[data-busy=true] .painted-piece {width:56%;left:63%;bottom:41%}
+.field-piece[data-busy=true] :is(span),.field-piece[data-busy=true]::before {display:none}
+.world-marker-layer .field-piece > span {bottom:0}
+.world-marker-layer .field-piece {margin-top:4px}
+.world-marker-layer .field-piece[data-compact=true] > span {display:none}
+.world-marker-layer .field-piece[data-compact=true]:not([data-busy=true]) .painted-piece {bottom:7%}
+:is(.world-marker-layer,.objective-markers).marked-location {z-index:95}
+.field-pin {
+  outline:2px solid #fff2ba;outline-offset:1px;
+  box-shadow:inset 0 0 15px #f7bd53cc,0 0 0 4px #5b3319ca,0 0 20px 6px #ffd76fb8;
+}
+.world-marker-layer .field-pin {border-radius:50%;height:calc(var(--cell-span) * .78)}
+.field-pin b {
+  position:absolute;bottom:calc(100% + 15px);left:50%;transform:translateX(-50%);
+  padding:3px 8px 7px;font:bold 13px/1 Georgia,serif;
+  color:#232641;background:#ffe3a0;clip-path:polygon(0 0,100% 0,100% 77%,65% 77%,50% 100%,35% 77%,0 77%);
+}
+body:has(.action-popover) .marked-location {display:none}
+
+/* The projected board supplies --wing-space after each camera transform. */
+.field-guide {
+  --span:min(294px,calc(var(--wing-space) - 33px));
+  --inset:max(16px,calc((var(--wing-space) - var(--span)) * .5));
+  position:absolute;inset:0;pointer-events:none;z-index:5;
+  font-family:var(--serif);font-variant-numeric:tabular-nums;color:#fff1d2;
+}
+.spatial-viewport .field-guide {--span:min(268px,calc(var(--wing-space) - 38px))}
+.map-scroll:not([data-room=true]) .field-guide,
+.game-app:not(.map-focus) .field-objectives {display:none}
+[data-command-side=left] .field-portrait,[data-command-side=right] .field-objectives {visibility:hidden}
+.field-portrait,.field-objectives {position:absolute;width:var(--span);top:50%;transform:translateY(-50%)}
+.field-portrait {left:var(--inset);filter:drop-shadow(0 7px 8px #0906196b)}
+.field-likeness {position:relative;height:min(47cqh,310px,var(--span));overflow:clip;mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent)}
+.field-likeness::before {
+  content:"";position:absolute;inset:3% 0 0;
+  background:url('/assets/folio/crest.svg') center / contain no-repeat;opacity:.35;
+}
+.field-likeness::after {
+  content:"";position:absolute;inset:0;z-index:-1;
+  background:radial-gradient(ellipse at bottom,#57567bca,transparent 71%);
+}
+.field-likeness .portrait {
+  position:absolute;inset:4% -8% auto;width:116%;height:113%;
+  filter:drop-shadow(1px 4px 5px #15132980);
+}
+.field-likeness .portrait .sprite-art {background-position:center top!important}
+.field-likeness > .painted-piece {position:absolute;inset:6% 0 0;margin:auto;height:89%}
+.field-ribbon {
+  position:relative;display:flex;align-items:baseline;justify-content:center;gap:9px;
+  margin:-4px -7px -1px;padding:9px 12px 10px;
+  color:#ffefc8;background:linear-gradient(104deg,#29294d,#595a90 48%,#302f57);
+  box-shadow:inset 0 2px #ecd19a,inset 0 -2px #d5b171,inset 0 0 0 4px #332444;
+  clip-path:polygon(0 0,100% 0,calc(100% - 8px) 50%,100% 100%,0 100%,8px 50%);
+}
+.field-portrait[data-side=enemy] .field-ribbon {background:linear-gradient(107deg,#4a253d,#893f51,#4a253d)}
+.field-ribbon strong {font-size:clamp(18px,3.9cqh,26px);letter-spacing:.08em;line-height:1.3}
+.field-ribbon span {font-size:12px;color:#ffedc5}
+.field-measures {
+  margin-inline:6px;padding:11px 17px;color:var(--field-ink);
+  background:var(--field-paper);border:1px solid var(--field-gold);
+  box-shadow:inset 0 0 0 3px #fff9e4,inset 0 0 0 4px #ae8a54aa;
+  clip-path:var(--field-notch);
+}
+.field-measures > div:first-child,.field-measures p,.field-measures em {display:flex;align-items:center;gap:7px}
+.field-measures b {font:600 14px Georgia,serif}
+.field-measures span {font:bold 19px Georgia,serif}
+.field-measures small {font-size:14px;color:#61526a}
+.field-measures em {margin-left:auto;font-style:normal;font-weight:700;color:#3a5575}
+.field-vitality {margin-top:3px;height:6px;background:#c6b99f;transform:skewX(-24deg)}
+.field-vitality i {display:block;height:100%;background:linear-gradient(90deg,#336861,#63a478);box-shadow:inset 0 1px #ffffff63}
+.field-measures dl {display:grid;grid-template-columns:repeat(4,1fr);margin:10px -4px 5px;text-align:center}
+.field-measures dl div + div {border-left:1px solid #af90566b}
+.field-measures dt {font-size:12px;font-weight:600;color:#584e63}
+.field-measures dd {font:bold 18px/1.24 Georgia,serif;margin:2px 0}
+.field-measures p {border-top:1px solid #b49a6c;padding-top:7px;margin:0;font-size:13px;font-weight:700}
+.field-measures p span {margin-left:auto;font:600 12px var(--serif)}
+
+.field-objectives {
+  right:var(--inset);pointer-events:auto;
+  background:linear-gradient(114deg,#20213af5,#282846f2 60%,#1a1b32f5);
+  border:1px solid #dbc28b;box-shadow:inset 0 0 0 3px #27203a,inset 0 0 0 4px #c69c5e78,0 7px 16px #07081d66;
+  padding:0 13px 5px;
+}
+.field-objectives h3,.field-objectives p {
+  display:flex;justify-content:center;gap:8px;align-items:center;margin:0;
+}
+.field-objectives h3 {padding:9px 0;letter-spacing:.16em;font:bold 18px/1.4 var(--serif);color:#ffe4a5}
+.field-objectives h3 img {width:30px}
+.field-objectives h3::before,.field-objectives h3::after {
+  content:"";height:1px;flex:1;background:linear-gradient(90deg,transparent,#ddbb73);
+}
+.field-objectives h3::after {transform:scaleX(-1)}
+.field-objectives button {
+  display:grid;width:100%;grid-template-columns:auto 1fr auto;align-items:center;text-align:left;
+  padding:6px 4px;gap:9px;color:#fff2d2;background:none;box-shadow:none;border:none;border-radius:0;
+  border-top:1px solid #cfaf7559;font-family:inherit;
+}
+.field-objectives button > :is(.painted-piece,.portrait) {
+  width:clamp(38px,8.5cqh,58px);height:auto;aspect-ratio:1;
+}
+.field-objectives button .portrait {background:linear-gradient(126deg,#938174a6,#584e7554);clip-path:var(--field-notch)}
+.field-objectives button > span:not(.portrait) {display:grid;gap:3px}
+.field-objectives button strong {font-size:15px;line-height:1.35}
+.field-objectives button small {font:12px/1.35 system-ui,sans-serif;color:#e1d4bc}
+.field-objectives button em {
+  display:flex;align-items:center;gap:2px;font:bold 14px Georgia,serif;color:#f5d290;
+}
+.field-objectives button[data-urgent=true] small {color:#ffba8c}
+.field-objectives button[data-done=true] :is(em,small) {color:#9ee2bd}
+.field-objectives button:hover:not(:disabled),.field-objectives button[aria-pressed=true] {
+  background:linear-gradient(100deg,#504b72,#665d87 50%,#504b72);box-shadow:inset 3px 0 #ffde98;
+}
+.field-objectives button:focus-visible {outline:2px solid #ffe6a9;outline-offset:1px}
+.field-objectives p {padding:9px 0 6px;color:#f4d89d;font-size:12px;border-top:1px solid #cfaf7559}
+
+@container field (max-height:515px) {
+  .field-likeness {height:min(42cqh,var(--span))}
+  .field-piece:not([data-done=true]) > span {display:none}
+  .field-piece[data-done=true] > span {font-size:0;border:none}
+  .field-piece[data-done=true] > span::before {content:'✓';font-size:11px}
+  .field-piece:not([data-busy=true]) .painted-piece {bottom:8%;width:95%;left:2.5%}
+  .field-measures {padding:9px 16px}
+  .field-measures dl {margin-block:6px 1px}
+  .field-objectives button {padding-block:4px}
+  .field-objectives h3 {padding-block:6px}
+}
+@container field (max-height:440px) {
+  .field-measures p,.field-objectives p {display:none}
+  .field-objectives h3 img {width:23px}
+  .field-objectives button {padding-block:3px}
+  .field-objectives button strong {font-size:14px}
+  .field-objectives button > :is(.painted-piece,.portrait) {width:36px}
+  .field-measures dl {margin-block:4px 0}
+  .field-ribbon {padding-block:7px}
+}
+@container field (max-width:1050px) or (max-height:328px) or (aspect-ratio < 1.26/1) {
+  .field-guide {display:none}
+}
+/* Portrait sheets have different amounts of transparent horizontal margin. */
+.field-likeness .portrait .sprite-art {background-size:auto 97%!important}
+.field-likeness .portrait.company-portrait .sprite-art {background-size:auto 89%!important}
+.field-likeness .portrait.enemy-bust .sprite-art {background-size:cover!important}
+.field-likeness .portrait .sprite-art[data-character=wagon] {background-size:contain!important;background-position:center 70%!important}
+.battle-layout .right-column .inspector {
+  max-height:min(690px,calc(100svh - 386px));overflow:auto;
+  overscroll-behavior:contain;scrollbar-color:#af955f #ebddbc;
+}
+.battle-layout:has(.spatial-board) .right-column .inspector {max-height:min(650px,calc(100svh - 438px))}
+.battle-layout .inspector-heading {
+  display:flex;align-items:center;justify-content:space-between;
+  padding:4px 7px 4px 15px;position:sticky;top:0;z-index:3;
+  font:bold 14px var(--serif);letter-spacing:.12em;
+  color:#fff2d2;background:var(--field-panel);border-bottom:1px solid var(--field-gold);
+}
+.inspector-heading button {
+  color:#ffe1a2;display:grid;place-items:center;
+  width:27px;height:27px;background:transparent;border:1px solid #d8b47791;
+}
+.inspector-heading button:hover {background:#595986}
+.battle-layout .inspector-art > .portrait .sprite-art {background-position:center top!important}
+.battle-layout .inspector-art > .portrait.company-portrait .sprite-art {background-size:auto 60%!important}
+.battle-layout:has(.map-scroll[data-room=true] .field-portrait) .inspector-art {display:none}
+.battle-layout:has(.map-scroll[data-room=true] .field-portrait) .inspector-paper {padding-top:9px}
+@media(max-width:1050px) {
+  .battle-layout .right-column .inspector {max-height:55svh}
+}
+/* The same landmarks introduce the mission and reappear on its report. */
+.deployment-guide {
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));
+  gap:0 10px;margin:14px 0 6px;color:var(--ink);border-bottom:1px solid #90744963;
+}
+.deployment-guide > div {display:flex;align-items:center;gap:10px;padding:8px 3px;border-top:1px solid #90744963}
+.deployment-guide > div:last-child:nth-child(odd) {grid-column:1/-1}
+.deployment-guide .painted-piece {width:45px;flex:none;filter:drop-shadow(0 2px 2px #4d392441)}
+.deployment-guide b {font:700 15px var(--serif)}
+.deployment-guide em {font:700 13px Georgia,serif;color:#755425;padding-left:6px}
+.deployment-guide small {display:block;font-size:12px;color:#51475b;margin-top:2px}
+.report-seal .painted-piece {width:88%;filter:drop-shadow(0 2px 3px #080b23b0)}
+.report-paper .report-deed {
+  background:linear-gradient(110deg,#292741d9,#292a4ad6),url('/assets/folio/chart.webp') 3% center / cover;
+}

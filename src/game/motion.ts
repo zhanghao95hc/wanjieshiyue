@@ -1,5 +1,6 @@
 import type { PlaybackCue, PlaybackStep } from './playback';
 import { abilityFor } from './career-arts';
+import { cadence, combatStyle } from './combat-style';
 import type { Unit } from './types';
 
 export function usesProjectile(u: Unit, mode: PlaybackCue['mode']) {
@@ -14,6 +15,9 @@ export function shotWeight(cue: PlaybackCue): number {
   return cue.kind === 'camera-in' ? cinematicEase(cue.progress) : cue.kind === 'camera-out' ? 1-cinematicEase(cue.progress) : 1;
 }
 export function actionTiming(step: PlaybackStep) {
+  if (step.secondary) return { duration: step.duration, impact: step.impact };
+  const timing = cadence(step);
+  if (timing) return { duration: timing.duration, impact: timing.impact };
   const u = step.before.units.find(u => u.id === step.actor);
   if (step.kind === 'strike') {
     if (u?.magic) return { duration: 1880, impact: .64 };
@@ -26,9 +30,18 @@ export function actionTiming(step: PlaybackStep) {
 // The four- and six-cel sheets have different lead-ins but share release,
 // contact and recovery. No animation depends on the display's frame rate.
 export function releaseTime(cue: PlaybackStep) {
+  const timing = cadence(cue);
+  if (timing) return cue.impact * timing.release;
   const u = cue.before.units.find(unit => unit.id === cue.actor);
   const cast = cue.kind !== 'strike' || (u && usesProjectile(u, cue.mode));
   return cue.impact * (cast ? .5 : .86);
+}
+
+// Both Zhao sheets paint a rising flourish on the special row and a
+// straight extension on the normal row, at different frame indices.
+export function zhaoThrust(cue: PlaybackCue, art: string) {
+  if (art !== 'zhao' || cue.kind !== 'strike' || cue.mode !== 'skill' || cue.progress < cue.impact * .87) return;
+  return cue.progress < cue.impact + (1 - cue.impact) * .22 ? 'extend' : 'recover';
 }
 
 export function attackPose(cue: PlaybackCue) {
@@ -58,9 +71,22 @@ export function strikeTravel(cue: PlaybackCue): number {
 
 // Signed displacement in world metres. Both boards use two metres per cell.
 export function actorAdvance(cue: PlaybackCue) {
-  if (cue.actor === cue.target || (cue.kind !== 'strike' && cue.kind !== 'heal')) return 0;
+  if (cue.secondary || cue.actor === cue.target || (cue.kind !== 'strike' && cue.kind !== 'heal')) return 0;
   const u = cue.before.units.find(unit => unit.id === cue.actor);
   if (!u) return 0;
+  const style = combatStyle(cue), beat = cadence(cue);
+  if (style && beat) {
+    const prep = cue.progress / cue.impact, age = (cue.progress - cue.impact) / (1 - cue.impact);
+    const draw = cinematicEase(prep / beat.release);
+    const drive = cinematicEase((prep - beat.release) / (1 - beat.release));
+    const recover = cinematicEase((age - .1) / .8);
+    if (cue.kind === 'heal' || style.rhythm === 'cast' || style.rhythm === 'float')
+      return .14 * draw * (1 - recover);
+    if (style.rhythm === 'draw')
+      return (.09 * draw - .23 * cinematicEase((prep - beat.release) / .14)) * (1 - recover);
+    const back = style.rhythm === 'weight' ? .22 : style.rhythm === 'sweep' ? .13 : .17;
+    return ((back + beat.advance) * drive - back * draw) * (1 - recover);
+  }
   if (cue.kind === 'strike' && !usesProjectile(u, cue.mode)) {
     return strikeTravel(cue) * (cue.mode === 'skill' || cue.mode === 'art' ? .56 : .43);
   }
@@ -74,25 +100,38 @@ export function actorAdvance(cue: PlaybackCue) {
     + .11 * cinematicEase((phase - 1.24) / 1.36);
 }
 
+// Foot height in world metres. The shadow stays on the ground during a leap.
+export function actorLift(cue: PlaybackCue) {
+  const style = combatStyle(cue);
+  if (!style || cue.kind !== 'strike') return 0;
+  const t = saturate(cue.progress / cue.impact);
+  if (style.rhythm === 'float') return .19 * Math.sin(Math.PI * cue.progress) ** 2;
+  const leap = cue.actor === 'nezha' || cue.actor === 'thor' || cue.actor === 'tianhua';
+  if (!leap) return 0;
+  const air = saturate((t - .32) / .68);
+  return (cue.actor === 'nezha' ? .42 : .32) * 4 * air * (1 - air);
+}
+
 export function reaction(cue: PlaybackCue) {
   const t = saturate((cue.progress - cue.impact) / Math.max(.01, 1 - cue.impact));
   if (cue.hit === false) {
     const dodge = cinematicEase((cue.progress - cue.impact * .69) / Math.max(.01, cue.impact * .31));
     return { t, offset: .58 * dodge * (1 - cinematicEase((t - .12) / .72)), frame: 16 };
   }
-  const force = cue.amount === 0 ? .09 : cue.critical ? .33 : .22;
+  const force = cue.amount === 0 ? .09 : cue.critical ? .33 : combatStyle(cue)?.rhythm === 'weight' ? .3 : .22;
   const offset = force * (1 - (1 - saturate(t / .26)) ** 3) * (1 - cinematicEase((t - .28) / .61));
   const down = cue.after.units.some(u => u.id === cue.target && u.hp <= 0);
   return { t, offset, frame: t < .27 ? 17 : t < .69 || down ? 18 : 16 };
 }
 
 export function effectFrame(cue: PlaybackCue, projectile: boolean) {
-  const release = cue.impact * .5;
+  const release = releaseTime(cue);
   if (projectile && cue.progress < cue.impact)
     return Math.min(2, Math.floor(saturate((cue.progress - release) / (cue.impact - release)) * 3));
   const t = (cue.progress - cue.impact) / (1 - cue.impact);
   return t < .19 ? 3 : t < .49 ? 4 : 5;
 }
 export function impactPause(step: PlaybackStep, reduced: boolean) {
-  return !reduced && step.kind==='strike' && step.hit!==false ? step.critical?115:65 : 0;
+  if (reduced || step.kind !== 'strike' || step.hit === false) return 0;
+  return step.critical ? 115 : cadence(step)?.hold ?? 65;
 }

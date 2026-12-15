@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH || 'playwright');
 const output = 'public/assets/folio';
-const quality = { paper: .83, cover: .945, cloister: .93, logotype: .97, lan: .94, liang: .94, zhao: .94 };
+const quality = { 'technique-ink': .96, 'duel-ground': .94, chart: .90, 'field-pieces': .96, paper: .83, cover: .945, cloister: .93, logotype: .97, lan: .94, liang: .94, zhao: .94 };
 const selected = process.argv.slice(2);
 mkdirSync(output, { recursive: true });
 const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'msedge' });

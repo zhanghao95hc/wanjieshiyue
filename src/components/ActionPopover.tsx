@@ -45,7 +45,15 @@ export function ActionPopover({ battle, unit, target, mode, viewport, choose, di
       const sideSpace = Math.max(a.left - left - 12, right - a.right - 12);
       const compactWidth = innerWidth <= 700 ? Math.max(target ? 200 : 174, sideSpace) : preferredWidth;
       const width = Math.min(preferredWidth, compactWidth, Math.max(180, right - left));
-      const maxHeight = Math.max(72, bottom - top), height = Math.min(element.scrollHeight, maxHeight);
+      // In the full-board view a menu can replace the nearer illustration
+      // without covering a destination. Retain anchored placement on zoom.
+      const margin = parseFloat(root.style.getPropertyValue('--wing-space'));
+      const dock = root.querySelector('.field-guide')?.getBoundingClientRect().width && margin > width + 14;
+      const side = a.left + a.width / 2 < view.left + view.width / 2 ? 'left' : 'right';
+      const reserveTop = dock && side === 'right' && root.querySelector('.camera-controls') ? 50 : 0;
+      const reserveBottom = dock && side === 'right' ? 48 : 0;
+      const maxHeight = Math.max(72, bottom - top - reserveTop - reserveBottom);
+      const height = Math.min(element.scrollHeight + 2, maxHeight);
       const footY = a.top + a.height * .78, centreX = a.left + a.width / 2;
       const candidates = [
         { x: a.right + 12, y: footY - height / 2, placement: 'right' },
@@ -59,7 +67,17 @@ export function ActionPopover({ battle, unit, target, mode, viewport, choose, di
       });
       const score = (c: typeof candidates[number]) => bodies.reduce((total, body) => total + overlap(c, body.rect) * body.weight, 0) + Math.hypot(c.x + width / 2 - centreX, c.y + height / 2 - footY) * .15;
       candidates.sort((a, b) => score(a) - score(b));
-      const best = candidates[0], visible = a.right >= left && a.left <= right && footY >= top && a.top <= bottom && bottom - top >= 72;
+      const best = dock ? {
+        x: side === 'left' ? view.left + margin - width - 6 : view.right - margin + 6,
+        y: clamp(footY - height / 2, top + reserveTop, bottom - reserveBottom - height),
+        width, height, placement: side,
+      } : candidates[0];
+      const visible = a.right >= left && a.left <= right && footY >= top && a.top <= bottom && bottom - top >= 72;
+      const covered = ['left', 'right'].find((_, i) => {
+        const item = root.querySelector(i ? '.field-objectives' : '.field-portrait');
+        return item && overlap(best, item.getBoundingClientRect()) > 0;
+      });
+      root.dataset.commandSide = visible ? covered ?? '' : '';
       const next = { x: best.x, y: best.y, width, maxHeight, visible, placement: best.placement };
       setPosition(previous => previous && Object.keys(next).every(k => previous[k as keyof typeof previous] === next[k as keyof typeof next]) ? previous : next);
     };
@@ -71,7 +89,7 @@ export function ActionPopover({ battle, unit, target, mode, viewport, choose, di
     if (board) observer.observe(board);
     window.addEventListener('resize', schedule); window.addEventListener('scroll', schedule, true);
     root.addEventListener('camera-change', schedule);
-    return () => { observer.disconnect(); cancelAnimationFrame(frame); window.removeEventListener('resize', schedule); window.removeEventListener('scroll', schedule, true); root.removeEventListener('camera-change', schedule); };
+    return () => { delete root.dataset.commandSide; observer.disconnect(); cancelAnimationFrame(frame); window.removeEventListener('resize', schedule); window.removeEventListener('scroll', schedule, true); root.removeEventListener('camera-change', schedule); };
   }, [battle.serial, unit.id, unit.x, unit.y, target?.id, preferredWidth, viewport]);
 
   return createPortal(<div ref={panel} className={`action-popover ${target ? 'preview-popover' : ''}`} role="dialog" aria-modal="false" aria-label={`${unit.name}的行动`} data-actor={unit.id} data-placement={position?.placement}

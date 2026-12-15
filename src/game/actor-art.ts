@@ -2,6 +2,7 @@ import { isHarborHero } from './harbor-crews';
 import { isRecruit } from './company';
 import type { PortraitId, Unit } from './types';
 import type { PlaybackCue } from './playback';
+import { cadence } from './combat-style';
 
 // Keep the saved rules identity independent of art revisions. Legacy battles
 // and each of their checkpoints resolve to the same new sheet by unit ID.
@@ -57,7 +58,7 @@ export const actorBust = (id: Principal) => `${sheetDir(id)}/${id}-bust.webp`;
 // Each pose is its own illustration. Contact, release and recovery are keyed to
 // the resolved hit, so speeding up the player never changes the frame order.
 export function paintedPose(id: string, art: string, cue: PlaybackCue | null) {
-  if (!cue) return 0;
+  if (!cue || cue.secondary) return 0;
   const { progress: p, impact: hit } = cue;
   if (cue.target === id) {
     if (cue.kind === 'down') return 7;
@@ -72,6 +73,16 @@ export function paintedPose(id: string, art: string, cue: PlaybackCue | null) {
     return [1, 0, 2, 0][pace];
   }
   if (!['strike', 'heal', 'interact'].includes(cue.kind) || p < 0.07 || p >= 0.94) return 0;
+  const beat = cadence(cue);
+  if (beat) {
+    const release = hit * beat.release;
+    // Bows show a taut string in cel 5. Heavy overhead strikes land in cel 6.
+    if (cue.kind === 'strike' && ['huang','clint','skadi','sun','cenfeng','sam','alu','yueying'].includes(art))
+      return p < release * .53 ? 4 : p < release ? 5 : 6;
+    if (cue.kind === 'strike' && ['thor','guyan','tianhua'].includes(art))
+      return p < release * .82 ? 4 : p < hit ? 5 : 6;
+    return p < release ? 4 : p < hit + (1 - hit) * .24 ? 5 : 6;
+  }
   // The illustrated hammer completes its swing in cel 6.
   if (art === 'thor' && cue.kind === 'strike') return p < hit * 0.56 ? 4 : p < hit ? 5 : 6;
   // Bow sheets show tension in cel 5 and the empty string in cel 6.

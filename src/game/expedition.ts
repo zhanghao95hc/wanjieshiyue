@@ -7,6 +7,7 @@ import type {
   CampaignAction,
   DialogueLine,
   ExpeditionMission,
+  Expedition,
   HeroId,
   Point,
   Unit,
@@ -125,6 +126,12 @@ const harbor: FieldNode[] = [
   { id: 'signal', name: '灯塔', x: 12, y: 5 },
 ];
 export const rescueDeadline = 5;
+export function deploymentNodes(ex: Expedition, staged: boolean): FieldNode[] {
+  if (ex.mission === 'beacon') return harbor;
+  if (ex.mission === 'foundry') return staged ? [...gates, gauge] : gates;
+  const valve = valves[ex.priority];
+  return staged ? [{ id: 'heater', name: '暖炉车', x: 1, y: 4 }, valve] : [valve];
+}
 const gap = (a: Point, b: Point) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 export const bothLights = (b: BattleCore) => lights.every((n) => b.field?.opened.includes(n.id));
 export function relayPosts(b: BattleCore) {

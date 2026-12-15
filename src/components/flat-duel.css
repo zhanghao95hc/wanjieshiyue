@@ -1,0 +1,80 @@
+/* A separate side-on stage keeps the tactical grid and its zoom untouched. */
+.flat-duel {
+  position:absolute;inset:0;z-index:100;overflow:hidden;isolation:isolate;
+  background:#212036;pointer-events:auto;
+}
+.flat-duel .duel-vista,.flat-duel .duel-ground {
+  position:absolute;width:100%;background-size:cover;background-repeat:no-repeat;
+}
+.flat-duel .duel-vista {height:57%;background-position:50% 78%;transform-origin:50% 100%}
+.flat-duel .duel-ground {
+  height:46%;bottom:0;background-size:100% 400%;clip-path:inset(1.2% 0);
+  box-shadow:inset 0 14px 20px -8px #141431ba;
+}
+.duel-shade {position:absolute;inset:0;background:linear-gradient(#1c1a37,#211d39 68%,#0c0b23)}
+.flat-duel::after {
+  content:"";position:absolute;inset:0;
+  background:radial-gradient(ellipse at 50% 43%,transparent 40%,#18112b68 96%),
+    linear-gradient(transparent 70%,#140d2aa8);
+}
+.duel-player,.duel-shadow,.duel-body,.duel-ink,.duel-hit-art {position:absolute;pointer-events:none}
+.duel-shadow {
+  transform:translate(-50%,-50%);
+  background:radial-gradient(ellipse,#191027d1,#2113248a 46%,transparent 71%);
+}
+.duel-body {transform:translate(-50%,-78%)}
+.duel-body .animated-unit-art {filter:drop-shadow(0 4px 4px #180b204f)}
+.duel-ink {width:100%;height:100%;inset:0;z-index:4}
+.duel-hit-art {background-size:600% 600%;background-repeat:no-repeat;z-index:5;clip-path:inset(1px)}
+.battle-layout .duel-overlay .duel-combatants.single {justify-content:center}
+.battle-layout .duel-overlay .technique-banner {
+  --accent:#f4d694;--aura:#59539e;width:clamp(326px,29vw,490px);gap:0;
+  background:linear-gradient(165deg,transparent 48%,#ffffff1f 49%,transparent 54%),
+    linear-gradient(110deg,#181630 4%,color-mix(in srgb,var(--aura),#17152d 52%) 56%,#181630 92%);
+  border-color:var(--accent);padding:0;
+}
+.duel-overlay .technique-banner > .portrait {
+  height:100%;width:38%;margin:0;
+  mask-image:linear-gradient(to right,#000 70%,transparent);
+}
+.duel-overlay .technique-banner.right > .portrait {mask-image:linear-gradient(to left,#000 70%,transparent)}
+.duel-overlay .technique-banner .sprite-art {
+  height:162%;background-size:auto 100%!important;background-position:center top!important;top:4%;
+}
+.duel-overlay .technique-banner .company-portrait .sprite-art {height:124%}
+.duel-overlay .technique-banner div {max-width:49%}
+.duel-overlay .technique-banner strong {font-size:clamp(21px,1.97vw,32px);text-shadow:0 2px 5px #110e28}
+.duel-overlay .technique-banner small {
+  display:block;font-size:12px;letter-spacing:.08em;color:var(--accent);margin-bottom:5px;
+}
+.duel-overlay .technique-banner.right div {text-align:right}
+@media(min-width:1050px) and (max-height:800px) {
+  .battle-layout .duel-card {padding-block:7px}
+  .battle-layout .duel-card > .portrait {height:74px}
+  .battle-layout .duel-card .duel-hp-label b {font-size:22px}
+}
+.duel-trail {z-index:1;filter:brightness(1.5) saturate(.66) drop-shadow(0 0 7px currentColor)}
+.battle-layout .duel-overlay .duel-card {
+  position:relative;
+  background:
+    linear-gradient(var(--sweep),var(--banner),var(--banner-end)),
+    url(/assets/folio/paper.webp) center / cover;
+}
+.battle-layout .duel-card::before,.technique-banner::after {
+  content:"";position:absolute;pointer-events:none;
+  width:150px;height:150px;left:40%;top:50%;transform:translateY(-50%);
+  background:url(/assets/folio/crest.svg) center / contain no-repeat;
+  opacity:.105;
+}
+.battle-layout .duel-card.right::before {left:auto;right:40%}
+.battle-layout .duel-card.active::before {opacity:.19}
+.battle-layout .duel-card > div,.technique-banner > div {position:relative}
+.technique-banner::after {width:38%;height:134%;left:61%;opacity:.15}
+.technique-banner.right::after {left:1%}
+.battle-layout .duel-card .duel-hp-track {height:9px}
+.duel-overlay .duel-hp-track i {box-shadow:inset 0 2px #ffffff47,inset 0 -2px #07132d26}
+.battle-layout .duel-controls button {font-size:13px;padding-inline:13px}
+.battle-layout .duel-controls button[aria-pressed=true] {background:#f9df98;color:#28223f}
+@media (min-width:1050px) and (min-height:670px) and (prefers-reduced-motion:no-preference) {
+  .duel-overlay .duel-art-title.after-banner {opacity:var(--title-opacity)}
+}

@@ -148,19 +148,3 @@
 .animation-loading{position:absolute;inset:99px 0 115px;z-index:90;display:grid;place-items:center;background:#142735e8;font-family:var(--serif);font-size:17px;color:#e6d5b1;letter-spacing:2px}
 @media(max-width:1000px){.playback-caption{bottom:196px;left:12px;max-width:calc(100% - 24px);padding:10px 13px}.playback-caption strong{font-size:13px}.playback-caption span{font-size:10px}.animation-loading{bottom:180px}}
 @media(max-width:700px){.playback-caption{bottom:195px;left:9px;max-width:calc(100% - 18px);padding:8px 11px 10px}.playback-caption strong{font-size:13px}.playback-caption span{font-size:9px;max-width:320px}.action-result{font-size:22px}.action-result small{font-size:11px}.action-result.critical-result{font-size:24px}}
-.battle-footnote .flat-controls {
-  width:100%;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  gap:clamp(8px,4vw,36px);
-}
-.battle-footnote .flat-controls button {
-  border:0;
-  font:inherit;
-  line-height:1.1;
-  min-height:26px;
-  padding:3px 8px;
-  white-space:nowrap;
-}
-.battle-footnote .flat-controls button:is(:hover,:focus-visible) {background:#595780}

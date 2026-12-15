@@ -1,5 +1,5 @@
 import { skillSummary } from '../game/battle';
-import { Heart, Info, Sparkles, Swords, Target } from 'lucide-react';
+import { Heart, Info, Sparkles, Swords, Target, X } from 'lucide-react';
 import { HEROES } from '../game/data';
 import { attackSpeed, skillPower, shieldPower, supportFor, terrainBonus, enemyPlan } from '../game/battle';
 import { artUses, artSummary, CAREER_ARTS } from '../game/career-arts';
@@ -12,16 +12,18 @@ import { actorArt, equipmentLabel } from '../game/actor-art';
 export function HpBar({ hp, max, shield = 0 }: { hp: number; max: number; shield?: number }) {
   return <div className="hp-block"><div><span>HP</span><b>{hp}<small> / {max}</small>{shield > 0 ? <em>护盾 {shield}</em> : null}</b></div><div className="hp-track"><i style={{ width: `${hp / max * 100}%`, background: hp / max < .3 ? '#d48e66' : undefined }} /></div></div>;
 }
-export function Inspector({ battle, unit }: { battle: Battle; unit?: Unit }) {
+export function Inspector({ battle, unit, onClose }: { battle: Battle; unit?: Unit; onClose: () => void }) {
   const plan = useMemo(() => {
     if (unit?.side !== 'enemy' || unit.hp <= 0 || unit.escaped || battle.status !== 'playing') return null;
     const acted = battle.phase === 'enemy' &&
       battle.units.filter(u => u.side === 'enemy').slice(0, battle.cursor).some(u => u.id === unit.id);
     return { ...enemyPlan(battle, unit), acted };
   }, [battle, unit]);
-  if (!unit) return <aside className="inspector empty-inspector"><div className="section-rule">战术手记</div><Target size={42} strokeWidth={1} /><h2>选择一位伙伴</h2><p>点击地图人物或底部肖像，行动选项会出现在人物旁边。</p><ol><li>蓝色：移动</li><li>红色：攻击</li><li>绿色：援护</li><li>条纹：敌方威胁</li></ol></aside>;
+  const heading = <div className="inspector-heading">单位资料<button type="button" aria-label="收起资料" onClick={onClose}><X size={16}/></button></div>;
+  if (!unit) return <aside className="inspector empty-inspector">{heading}<div className="section-rule">战术手记</div><Target size={42} strokeWidth={1} /><h2>选择一位伙伴</h2><p>点击地图人物或底部肖像，行动选项会出现在人物旁边。</p><ol><li>蓝色：移动</li><li>红色：攻击</li><li>绿色：援护</li><li>条纹：敌方威胁</li></ol></aside>;
   const hero = unit.hero ? HEROES[unit.hero] : null, support = supportFor(battle, unit), cover = terrainBonus(battle, unit);
-  return <aside className="inspector">
+  return <aside className="inspector" key={unit.id}>
+    {heading}
     <div className={`inspector-art ${unit.side}`}><Portrait id={actorArt(unit)} variant="dialogue" /><span className="art-vignette" /><span className="unit-origin">{hero?.origin ?? (unit.id === 'heater' ? '霜渡 · 供暖车队' : unit.side === 'neutral' ? '北境迁民 · 护送目标' : '敌方部队')}</span></div>
     <div className="inspector-paper">
       <div className="unit-heading"><span className={`class-seal ${unit.side}`}><Swords size={20} /></span><div><h2>{unit.name}</h2><p>{unit.role}</p></div><span className="side-label">{unit.side === 'enemy' ? '敌方' : unit.side === 'neutral' ? '中立' : unit.acted ? '已行动' : '可行动'}</span></div>

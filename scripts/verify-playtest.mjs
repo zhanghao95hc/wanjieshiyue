@@ -35,9 +35,10 @@ server.listen(0, '127.0.0.1');
 server.unref();
 const { chromium } = require(process.env.PLAYWRIGHT_PATH || 'playwright'),
   assert = require('node:assert/strict');
-const folder = process.argv[3] || path.join(require('node:os').tmpdir(), 'worlds-oath-0131');
+const version = require('../package.json').version.replaceAll('.', '');
+const folder = process.argv[3] || path.join(require('node:os').tmpdir(), 'worlds-oath-' + version);
 fs.mkdirSync(folder, { recursive: true });
-const screens = path.join(folder, '131-release-');
+const screens = path.join(folder, version.replace(/^0/, '') + '-release-');
 const desktopOnly = process.argv.includes('--desktop-only');
 (async () => {
   const browser = await chromium.launch({
@@ -283,6 +284,7 @@ const desktopOnly = process.argv.includes('--desktop-only');
     await snap('beacon-camp');
     await button('调度').click();
     await snap('beacon-prep');
+    assert.equal(await el('.deployment-guide .painted-piece').count(), 4);
     await button('编队').click();
     const newcomers = el('select[aria-label="伙伴名册"]');
     await newcomers.selectOption({ label: '远征新援' });
@@ -325,6 +327,24 @@ const desktopOnly = process.argv.includes('--desktop-only');
     await page.keyboard.press('Escape');
     assert.match(await el('.objective-strip').innerText(), /分守两端/);
     await snap('beacon-flat');
+    const checkGuide = async () => {
+      const list = el('.field-objectives');
+      await list.waitFor({ state: 'visible' });
+      assert.equal(await list.locator('button').count(), 4);
+      assert.equal(await el('.field-pieces .painted-piece').count(), 4);
+      const focus = el('.field-ribbon strong'), before = await focus.innerText();
+      const row = list.locator('button').filter({ hasText: '救生绞盘' });
+      await row.click();
+      assert.equal(await el('.field-pin b').innerText(), 'J6');
+      assert.equal(await focus.innerText(), before);
+      assert.equal(await row.getAttribute('aria-pressed'), 'true');
+      await row.click();
+      assert.equal(await el('.field-pin').count(), 0);
+      await button('资料').click();
+      await button('收起资料').click();
+      await list.waitFor({ state: 'visible' });
+    };
+    await checkGuide();
     if (!desktopOnly) {
       await mobile();
       await snap('beacon-mobile');
@@ -341,6 +361,7 @@ const desktopOnly = process.argv.includes('--desktop-only');
     await page.keyboard.press('Escape');
     await wait(1100);
     await snap('beacon-spatial');
+    await checkGuide();
     await resetView();
     await button('继续旅程').click();
     const ready = () => el('.party-member:enabled').first().waitFor({ timeout: 35000 });
@@ -405,6 +426,7 @@ const desktopOnly = process.argv.includes('--desktop-only');
     await button('查看战报').click();
     assert.match(await el('.report-paper').innerText(), /小艇获救/);
     await snap('beacon-report');
+    assert.equal(await el('.report-deed [data-piece="signal"]').count(), 1);
     if (!desktopOnly) await mobile();
     if (!desktopOnly) await snap('beacon-report-mobile', true);
     const portraitsInFrame = await el('.report-ledger .growth-likeness').evaluateAll((frames) =>

@@ -1,9 +1,10 @@
 import { OrderPins, type PredictedOrder } from './Recon';
 import { principal } from '../game/actor-art';
 import { EliteBadge } from './EliteState';
-import { fieldNodes, fieldMarker, beaconTideRows } from '../game/expedition';
+import { FieldGuide, MapPieces, useFieldGuide } from './FieldGuide';
+import { beaconTideRows } from '../game/expedition';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, Cross, Radio, ShieldAlert } from 'lucide-react';
+import { ArrowRight, ShieldAlert } from 'lucide-react';
 import { COLS, ROWS, TERRAIN_LABEL, terrainAt } from '../game/data';
 import { isAid } from '../game/career-arts';
 import { alive, at, available, key, targetLegal, threatCells, pulseTurn, reinforcementTurn } from '../game/battle';
@@ -17,6 +18,9 @@ import type { PlaybackCue } from '../game/playback';
 import { BATTLEFIELDS, cellStyle, gridStyle, tokenStyle } from '../game/battlefield';
 import { actionRange, displayedRanges } from '../game/ranges';
 import { ActionPopover } from './ActionPopover';
+import { FlatDuel } from './FlatDuel';
+import type { DuelControls } from './DuelHUD';
+import { groundUrl, horizonUrl } from '../game/duel-stage';
 import { BoardBackdrop } from './BoardBackdrop';
 
 // Cell centres are foot positions. The tallest atlas pose rises 147 map pixels,
@@ -150,15 +154,20 @@ const Token = memo(function Token({ unit, selected, target, battle, onSelect, ca
   </div>;
 });
 interface Props { order?:PredictedOrder; locate?:number; battle: Battle; selected: string | null; target: string | null; mode: Mode; intent: BattleIntent; commandsOpen: boolean; controlsVisible: boolean; locked: boolean; threat: boolean; grid: boolean; onCell: (p: Point) => void; onHover: (p: Point) => void; zoom: number; cue: PlaybackCue | null; onIntent: (intent: BattleIntent) => void; onDismissCommands: () => void; onClearTarget: () => void; onAction: (action: BattleAction) => void }
-export function Board({ battle, order, locate, selected, target, mode, intent, commandsOpen, controlsVisible, locked, threat, grid, onCell, onHover, zoom, cue, paused = false, reduced = false, onIntent, onDismissCommands, onClearTarget, onAction }: Props & { paused?: boolean; reduced?: boolean }) {
+export function Board({ fast, onFast, onPause, onSkip, battle, order, locate, selected, target, mode, intent, commandsOpen, controlsVisible, locked, threat, grid, onCell, onHover, zoom, cue, paused = false, reduced = false, onIntent, onDismissCommands, onClearTarget, onAction }: Props & Partial<DuelControls> & { paused?: boolean; reduced?: boolean }) {
   const viewport = useRef<HTMLDivElement>(null);
   const [focusCell, setFocusCell] = useState('0,0');
   const [fits, setFits] = useState(false);
   useEffect(() => {
     const root = viewport.current, stage = root?.querySelector<HTMLElement>('.flat-stage');
     if (!root || !stage) return;
-    const measure = () => setFits(root.clientWidth >= 820 && root.clientHeight >= 350 &&
-      stage.offsetWidth <= root.clientWidth + 1 && stage.offsetHeight <= root.clientHeight + 1);
+    const measure = () => {
+      const space = (root.clientWidth - stage.offsetWidth) / 2;
+      root.style.setProperty('--wing-space', `${Math.floor(space)}px`);
+      root.dataset.room = String(space >= 248);
+      setFits(root.clientWidth >= 820 && root.clientHeight >= 350 &&
+        stage.offsetWidth <= root.clientWidth + 1 && stage.offsetHeight <= root.clientHeight + 1);
+    };
     const observer = new ResizeObserver(measure);
     observer.observe(root); observer.observe(stage); measure();
     return () => observer.disconnect();
@@ -185,9 +194,8 @@ export function Board({ battle, order, locate, selected, target, mode, intent, c
       root.scrollBy({ left: x - r.left - r.width / 2, top: y - r.top - r.height / 2 - a.height * .4 });
     }
   }, [locate,selected,zoom, cue?.id, cue?.kind === 'move' ? Math.floor(cue.progress * 10) : 0]);
-  const nodes = fieldNodes(battle);
+  const guide = useFieldGuide(battle);
   const tides = beaconTideRows(battle);
-  const marker = (n: typeof nodes[number]) => fieldMarker(battle,n);
   const unit = battle.units.find(u => u.id === selected);
   const { move, attack } = useMemo(() => displayedRanges(battle, locked ? undefined : unit, intent), [battle, unit, intent, locked]);
   const danger = useMemo(() => {
@@ -204,7 +212,7 @@ export function Board({ battle, order, locate, selected, target, mode, intent, c
     const hazard = (terrain === 'bridge' && tides.includes(y)) || battle.mission === 'bridge' && !battle.device && battle.turn >= pulseTurn(battle) - 1 && terrain === 'bridge';
     const blocked = terrain === 'water' || terrain === 'wall';
     cells.push(<button key={k} type="button" tabIndex={focusCell === k ? 0 : -1} className={`map-cell ${terrain === 'cover' ? 'cover-cell' : ''} ${blocked ? 'scenery-cell' : ''} ${grid && !blocked ? 'show-grid' : ''} ${move.has(k) ? 'movable' : ''} ${danger.has(k) ? 'threatened' : ''} ${inRange && !blocked ? healing ? 'heal-range' : 'attack-range' : ''} ${canTarget ? healing ? 'valid-heal-target' : 'valid-target' : ''} ${occupant?.id === selected ? 'selected-cell' : ''} ${hazard ? 'hazard-cell' : ''}`}
-      aria-label={`${String.fromCharCode(65 + x)}${y + 1} ${nodes.filter(n=>n.x===p.x&&n.y===p.y).map(marker).join('')}${tides.includes(p.y) && (p.x===6 || p.x===7) ? ' 本轮涨潮' : ''} ${occupant ? `${occupant.name} ${occupant.hp}/${occupant.maxHp}生命` : TERRAIN_LABEL[terrain]}${move.has(k) ? ' 可移动' : inRange ? healing ? ' 援护范围' : ' 攻击范围' : ''}${danger.has(k) ? ' 敌方威胁' : ''}`}
+      aria-label={`${String.fromCharCode(65 + x)}${y + 1} ${guide.captions.get(k) ?? ''}${tides.includes(p.y) && (p.x===6 || p.x===7) ? ' 本轮涨潮' : ''} ${occupant ? `${occupant.name} ${occupant.hp}/${occupant.maxHp}生命` : TERRAIN_LABEL[terrain]}${move.has(k) ? ' 可移动' : inRange ? healing ? ' 援护范围' : ' 攻击范围' : ''}${danger.has(k) ? ' 敌方威胁' : ''}`}
       data-cell={k} data-occupant={occupant?.id ?? ''} onClick={() => onCell(p)} onMouseEnter={() => onHover(p)} onFocus={() => { setFocusCell(k); onHover(p); }}
       onKeyDown={e => { const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!dir) return; e.preventDefault(); document.querySelector<HTMLButtonElement>(`[data-cell="${Math.max(0, Math.min(COLS - 1, x + dir[0]))},${Math.max(0, Math.min(ROWS - 1, y + dir[1]))}"]`)?.focus(); }}>
       {canTarget ? <span className="target-corners" /> : null}
@@ -218,25 +226,29 @@ export function Board({ battle, order, locate, selected, target, mode, intent, c
   const shot = fits && !reduced && zoom <= 1 && cue?.duel ? flatShot(battle, cue, layout.bounds) : null;
   const focus = cue?.duel && !reduced ? shotWeight(cue) : 0;
   const boardStyle: React.CSSProperties & { '--shot-focus': number } = { ...layout.board, ...shot, '--shot-focus': focus };
-  return <div ref={viewport} data-paused={paused} data-reduced={reduced} className={`map-scroll flat-viewport${zoom > 1 ? ' zoomed' : ''}`}>
+  const theatre = cue?.duel && !reduced && onFast && onPause && onSkip;
+  return <>
+    {theatre && <FlatDuel cue={cue} battle={battle} paused={paused} fast={!!fast}
+      onPause={onPause} onFast={onFast} onSkip={onSkip} />}
+    {!reduced && <><link rel="preload" as="image" href={groundUrl}/><link rel="preload" as="image" href={horizonUrl(battle.mission)}/></>}
+    <div ref={viewport} data-paused={paused} data-reduced={reduced} className={`map-scroll flat-viewport${zoom > 1 ? ' zoomed' : ''}`}>
     <div className="flat-stage" style={layout.stage}>
     <div className="battle-board" data-mission={battle.mission} data-playing={!!cue} data-duel={!!cue?.duel} data-action-kind={cue?.kind} data-progress={cue?.progress.toFixed(3)} style={boardStyle}>
       <BoardBackdrop mission={battle.mission} />
       {order && !cue && <OrderPins order={order} mission={battle.mission}/> }
       <div className="map-grid board-grid" style={gridStyle(battle.mission)}>{cells}</div>
-      {battle.field && <div className="objective-markers" aria-hidden="true">{nodes.map(n=><div key={n.id} className="objective-marker device-marker" style={cellStyle(battle.mission,n)}><Radio/><span>{marker(n)}</span></div>)}</div>}
+      <MapPieces guide={guide} mission={battle.mission} />
       {battle.mission === 'testimony' && !battle.reinforcements && <div className="objective-markers" aria-hidden="true"><span className="reinforcement-mark" style={cellStyle(battle.mission, { x: 12, y: 3 })}>东门 · 第3回合来援</span></div>}
       {battle.mission === 'bridge' ? <div className="objective-markers" aria-hidden="true">
-        <div className={`objective-marker device-marker ${battle.device ? 'completed' : ''}`} style={cellStyle(battle.mission, { x: 10, y: 2 })}><Radio /><span>{battle.device ? '已关闭' : '调配器'}</span></div>
-        {!battle.cache ? <div className="objective-marker cache-marker" style={cellStyle(battle.mission, { x: 3, y: 7 })}><Cross /><span>药箱</span></div> : null}
         <div className="exit-zone" style={cellStyle(battle.mission, { x: 12, y: 4 }, 2, 2)}><ArrowRight /><span>东岸撤离</span></div>
         {!battle.reinforcements && (battle.tactics?.warned || battle.turn >= reinforcementTurn(battle) - 1 || battle.tactics?.preparations.includes('scout')) ? <><span className="reinforcement-mark top" style={cellStyle(battle.mission, { x: 13, y: 1 })}><ShieldAlert />第{reinforcementTurn(battle)}回合增援</span><span className="reinforcement-mark bottom" style={cellStyle(battle.mission, { x: 11, y: 8 })}><ShieldAlert />第{reinforcementTurn(battle)}回合增援</span></> : null}
       </div> : null}
       {battle.units.filter(u => alive(u) || (cue?.target === u.id && ['strike', 'damage', 'down'].includes(cue.kind))).map(u => <Token key={`${battle.mission}:${u.id}`} unit={u} selected={u.id === selected} target={u.id === target} battle={battle} cue={cue} reduced={reduced} onSelect={onCell} candidate={intent !== 'move' && unit && available(battle, unit) && targetLegal(battle, unit, u, mode) ? healing ? 'heal-candidate' : 'attack-candidate' : ''} />)}
-      <FlatActionInk battle={battle} cue={cue} reduced={reduced}/>
-      <CombatEffects battle={battle} cue={cue} reduced={reduced} />
+      <FlatActionInk battle={battle} cue={theatre ? null : cue} reduced={reduced}/>
+      <CombatEffects battle={battle} cue={theatre ? null : cue} reduced={reduced} />
     </div>
     </div>
+    {!locked && !cue && zoom <= 1 && <FieldGuide battle={battle} unit={unit} guide={guide} />}
     {controlsVisible && unit && available(battle, unit) && !locked && (commandsOpen || target) ? <ActionPopover battle={battle} unit={unit} target={battle.units.find(u => u.id === target && alive(u))} mode={mode} viewport={viewport} choose={onIntent} dismiss={onDismissCommands} clearTarget={onClearTarget} act={onAction} /> : null}
-  </div>;
+  </div></>;
 }

@@ -2,14 +2,14 @@ import { actorArt } from '../game/actor-art';
 import { createHorizon, frameHorizon, horizonUrl } from './horizon';
 import { atlasLayout, framingDistance, headroom, humanFoot, humanHeight, mapDistance, orbitTransition, routeSegment, viewDepth } from './framing';
 import { expeditionActor,expeditionPose,spatialActorUrl } from '../game/animation-assets';
-import { isExpedition, fieldNodes, beaconTideRows } from '../game/expedition';
+import { isExpedition, beaconTideRows } from '../game/expedition';
 import { MISSION_INFO } from '../game/data';
 import * as T from 'three';
 import { terrainAt } from '../game/data';
 import { alive, key } from '../game/battle';
 import { movingPoint } from '../game/playback';
 import type { PlaybackCue } from '../game/playback';
-import { cinematicEase, shotWeight, attackPose, actorAdvance, reaction } from '../game/motion';
+import { cinematicEase, shotWeight, attackPose, actorAdvance, actorLift, reaction, zhaoThrust } from '../game/motion';
 import { worldPoint } from '../game/director';
 import { paintAction } from './action-ink';
 import { actionLayout, hasActionEffect } from '../game/action-effects';
@@ -56,6 +56,8 @@ function actionFrame(cue: PlaybackCue, art: string) {
   if (cue.progress < .035 || cue.progress >= .95) return 16;
   const pose = attackPose(cue);
   if (cue.kind !== 'strike') return supportFrames[pose];
+  const thrust = zhaoThrust(cue, art);
+  if (thrust) return thrust === 'extend' ? 10 : 15;
   const special = cue.mode === 'skill' || cue.mode === 'art';
   if (art === 'archer' && !special) return bowFrames[pose];
   return (special ? 12 : 8) + pose;
@@ -303,24 +305,6 @@ export class BattleScene {
         pipe.position.set(0,.45,z);pipe.rotation.z=Math.PI/2;pipe.userData.mapOnly=true;this.environment.add(pipe);
         for(const x of [-12,-6,0,6,12]) this.box(.57,.48,.64,x,.24,z,stone).userData.mapOnly=true;
       }
-      for(const n of fieldNodes(b)){
-        const p=worldPoint(n);this.box(.57,.63,.57,p.x+.48,.315,p.z-.52,copper).userData.mapOnly=true;
-        if (harbor && n.id !== 'rescue') {
-          const high = n.id === 'signal' ? 1.42 : .76;
-          const paint = this.own(new T.MeshStandardMaterial({ color: 0xfcc96b, emissive: 0xffa038 }));
-          this.box(.42, high, .42, p.x+.48, high/2, p.z-.52, copper).userData.mapOnly = true;
-          const light = this.box(.54, .62, .54, p.x+.48, high+.31, p.z-.52, paint);
-          light.name = 'lamp-' + n.id;
-          light.userData.mapOnly = true;
-          const cap = new T.Mesh(this.own(new T.ConeGeometry(.55,.48,6)), copper);
-          cap.position.set(p.x+.48, high+.86, p.z-.52);
-          cap.userData.mapOnly = true;
-          this.environment.add(cap);
-          continue;
-        }
-        const wheel=new T.Mesh(this.own(new T.TorusGeometry(.34,.075,8,18)),copper);
-        wheel.position.set(p.x+.48,.8,p.z-.52);wheel.rotation.x=-.55;wheel.userData.mapOnly=true;this.environment.add(wheel);
-      }
     } else if (b.mission !== 'bridge') {
       for (const z of [-13, 13]) {
         this.box(37, 1.05, .6, 0, .52, z, stone);
@@ -346,10 +330,6 @@ export class BattleScene {
       // Ruined watchtower is beyond the map, never on a walkable cell.
       this.box(4, 6, 4, 17, 3, -9, stone); this.box(5, .5, 5, 17, 6.1, -9, stone);
       for (const x of [15, 17, 19]) this.box(.7, 1, .7, x, 6.75, -11, stone);
-      const device = worldPoint({ x: 10, y: 2 });
-      const crystal = new T.Mesh(this.own(new T.OctahedronGeometry(.42)), this.own(new T.MeshStandardMaterial({ color: b.device ? 0x8c9489 : 0x75dbe5, emissive: b.device ? 0x000000 : 0x208b9d, emissiveIntensity: .7, metalness: .4, roughness: .2 })));
-      crystal.position.set(device.x, 1.05, device.z); crystal.name = 'device-crystal'; crystal.userData.mapOnly = true; this.environment.add(crystal); this.box(.7, .5, .7, device.x, .25, device.z, stone).userData.mapOnly = true;
-      const chest = worldPoint({ x: 3, y: 7 }); this.box(.65, .45, .45, chest.x, .225, chest.z, bark).name = 'supply-chest';
     }
   }
   private setRanges(s: SceneState) {
@@ -456,20 +436,6 @@ export class BattleScene {
     if (s.cue?.kind === 'camera-in' && this.entryId !== s.cue.id && (this.height !== this.host.clientHeight || this.width !== this.host.clientWidth)) this.resize(this.host.clientWidth,this.host.clientHeight);
     const dt = Math.min(.05, this.lastTime ? (now - this.lastTime) / 1000 : .016); this.lastTime = now;
     if (s.battle.mission !== this.mission) this.buildEnvironment(s.battle);
-    if (s.battle.mission === 'bridge') {
-      const chest = this.environment.getObjectByName('supply-chest'); if (chest) chest.visible = !s.battle.cache;
-      const crystal = this.environment.getObjectByName('device-crystal') as T.Mesh<T.OctahedronGeometry, T.MeshStandardMaterial> | undefined;
-      if (crystal) { crystal.material.emissiveIntensity = s.battle.device ? 0 : .7; crystal.material.color.setHex(s.battle.device ? 0x899583 : 0x75dbe5); }
-    }
-    if (s.battle.mission === 'beacon') {
-      const opened = s.battle.field?.opened ?? [];
-      for (const name of ['north', 'south', 'signal']) {
-        const lamp = this.environment.getObjectByName('lamp-' + name) as T.Mesh<T.BoxGeometry, T.MeshStandardMaterial>;
-        const lit = name === 'signal' ? opened.includes('north') && opened.includes('south') : opened.includes(name);
-        lamp.material.color.setHex(lit ? 0xffd477 : 0x2c565b);
-        lamp.material.emissiveIntensity = lit ? 1.4 : 0;
-      }
-    }
     this.setRanges(s);
     const cue = s.cue;
     const selected = s.battle.units.find(u => u.id === s.selected);
@@ -530,7 +496,7 @@ export class BattleScene {
         goalPosition = orbitTransition(originPosition.clone().sub(originLook), shot.clone().sub(mid), blend).add(goalLook);
         this.camera.fov = T.MathUtils.lerp(this.entryFov,42,blend); this.camera.updateProjectionMatrix();
         if (!s.reduced && ['strike','heal'].includes(cue.kind)) {
-          const emphasis = Math.sin(Math.PI*cue.progress) * (cue.mode==='skill'||cue.mode==='art'?.3:.12);
+          const emphasis = cue.secondary ? 0 : Math.sin(Math.PI * cue.progress) * (cue.mode === 'skill' || cue.mode === 'art' ? .3 : .12);
           goalPosition.lerp(mid,emphasis*.08);
         }
         if (cue.kind === 'strike' && cue.hit !== false && !s.reduced) {
@@ -612,7 +578,7 @@ export class BattleScene {
       let frame = idle, flip = u.side === 'enemy' ? -1 : 1;
       let advance = 0, recoil = 0, rise = 0, tilt = 0;
       let poseCue = cue;
-      if (cue && isActor) {
+      if (cue && isActor && !cue.secondary) {
         if (cue.kind === 'move') {
           if (segment >= 0 && cue.path) {
             const from = this.project(cue.path[segment]), to = this.project(cue.path[segment + 1]);
@@ -626,7 +592,7 @@ export class BattleScene {
           }
         } else if (cue.kind === 'strike' || cue.kind === 'heal' || cue.kind === 'interact') {
           if (!painted && !wagon) frame = actionFrame(cue, a.portrait);
-          if (!s.reduced) advance = actorAdvance(cue);
+          if (!s.reduced) { advance = actorAdvance(cue); rise = actorLift(cue); }
         }
       }
       if (q && !mover) {
@@ -669,7 +635,7 @@ export class BattleScene {
         const contact = cue.progress >= cue.impact && ['strike', 'heal', 'damage', 'interact'].includes(cue.kind);
         const still = { ...cue, progress: cue.impact };
         if (painted) frame = expeditionPose(u.id, contact ? still : null, a.portrait);
-        else if (!contact) frame = idle;
+        else if (!contact || cue.secondary) frame = idle;
         else if (isTarget && cue.hit !== false && ['strike', 'damage'].includes(cue.kind)) frame = wagon ? 8 : 17;
         else if (isActor && !wagon && cue.kind !== 'damage') frame = actionFrame(still, a.portrait);
       }

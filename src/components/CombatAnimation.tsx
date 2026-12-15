@@ -1,5 +1,6 @@
+import { prepareTechniqueArt } from '../scene/skill-ink';
 import { actorArt } from '../game/actor-art';
-import { cinematicEase, flatAttackPose, saturate } from '../game/motion';
+import { cinematicEase, flatAttackPose, saturate, zhaoThrust } from '../game/motion';
 import { flatActionLayout } from '../game/action-effects';
 import { impactLabel } from '../game/playback';
 import { expeditionActor,expeditionPose } from '../game/animation-assets';
@@ -18,6 +19,7 @@ export function useAnimationAssets(battle: Battle | null) {
   const [attempt, retry] = useState(0);
   useEffect(() => {
     if (!key) return;
+    prepareTechniqueArt();
     let cancelled = false;
     setState({ key, status: 'loading' });
     void Promise.all(key.split('|').map(id => {
@@ -38,6 +40,7 @@ export function useAnimationAssets(battle: Battle | null) {
 export function AnimatedUnitArt({ unit, cue, facing, reduced = false }: { unit: Unit; cue: PlaybackCue | null; facing: number; reduced?: boolean }) {
   const anchor = ACTOR_ANCHORS[unit.portrait], wagon = unit.portrait === 'wagon';
   const art = actorArt(unit);
+  if (cue?.secondary) cue = null;
   // Reduced playback shows a single contact pose, never six poses in 320 ms.
   if (reduced && cue) {
     if (cue.kind === 'move' || cue.kind === 'wait') cue = null;
@@ -62,6 +65,9 @@ export function AnimatedUnitArt({ unit, cue, facing, reduced = false }: { unit: 
       const pose = flatAttackPose(cue);
       // This one painted recovery faces away from the opponent.
       frame = special && art === 'bandit' && pose === 4 ? 17 : (special ? 12 : 6) + pose;
+      // The painted flourish rises in 15. Resolve the charge with the
+      // extended horizontal pose in 9, then lower the tip in 16.
+      if (zhaoThrust(cue, art) === 'extend') frame = 9;
     }
   }
   if (cue && target) {
